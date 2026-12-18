@@ -24,19 +24,20 @@
 ## 红线
 
 - 中英 `SUMMARY.md` 一定存在，只定点插入，禁止整文件重写
-- 禁止只生成中文、省略英文
-- 禁止先改中文导航再改英文导航
+- 中英 `SUMMARY.md` 中各服务的目录名称必须严格按照华为云官方约定的服务称谓进行书写，如 `GaussDB` 不能写成 `GAUSSDB`, `GeminiDB` 不能写成 `GEMINIDB`
+- 禁止只生成中文、省略英文（必须同时生成两种语言）
+- 禁止根据中文导航的章节或目录顺序确认英文导航的顺序(禁止先改中文导航再改英文导航)
 - 英文源码参考链接锚文本：`Best Practice Source Code Reference For {ServiceName} {PracticeObject}`（如 `… For AAD Black/White Lists`；**不要**带 `Deploy`；勿颠倒语序）
-- 中文源码参考链接锚文本：`{服务名}{场景}最佳实践源码参考`（「最佳实践」只出现在源码锚文本，不出现在正文 H1）
-- 正文 H1 / index 列表：中文 `部署…`、英文 `Deploy …`；禁止 `AAD黑白名单最佳实践` / `AAD Black/White Lists`
+- 中文源码参考链接锚文本：`{服务名}{场景}最佳实践源码参考`（「最佳实践」字样只出现在源码锚文本，不出现在正文 H1）
+- 正文 H1 / index 列表：中文 `部署…`、英文 `Deploy …`；禁止 `AAD黑白名单最佳实践` / `AAD Black/White Lists`，且H1禁止重复出现服务名称（冗余表述）
 - H1/场景须对齐本实践 HCL；`eip-with-shared-bandwidth` ≠ associate（资源内 WHOLE+id vs `eip_bandwidth_associate`）
-- 无 data source：导语用「主要资源」/ `main resources`，禁止空 `### 数据源`
+- 最佳实践脚本不包含 data source 时：不再使用 `## 相关资源/数据源` 作为章节名称，而是使用 `## 相关资源`，反之则只使用 `## 相关数据源` 作为标题；同时导语也沿用此规则限制文本内容，不体现不存在的部分，如只包含资源则只写「主要资源」/ `main resources`，且子标题禁止空 `### 资源` 或 `### 数据源`，没有则不写对应章节
 - tfvars 步骤标题含「（可选）」/ `Required … (Optional)`
 - 步骤 HCL 内联 `variable`；无 region 参数时用完整 region 缺省继承注释
 - 同一 `variable "name"` 全文仅声明一次；后续步骤禁止重复粘贴（生成后自检去重）
 - 中英 `best-practices/README.md` 新服务简介须从 index「什么是 / What is」首段截取，禁止 Terraform 占位句
 - 新建 `index.md`：What is ≥2 段；Overview/简述必须两段固定套话；List 含导语 + `* [与 H1 一致的标题](file.md) - 说明`；参考资料第二条为 Terraform 官方文档（非 Provider）
-- 禁止 AAD 式精简 index（一句 Overview、裸链接列表、Reference 放 Provider）
+- 禁止精简版 `index.md`：产品介绍只写一段、Overview/简述只写一句且不用固定套话、列表没有导语或只有不带说明的裸链接、参考资料第二条写成 Provider 文档
 
 ## 示例对照
 
