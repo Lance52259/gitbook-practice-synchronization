@@ -12,6 +12,8 @@ Through the best practices in this section, you can learn the main deployment pr
 
 ## Best Practices List
 
+(New category pages must use this heading. Do not write `Best Practice List`.)
+
 This section contains the following best practices:
 
 * [{Practice title matching body H1, e.g. Deploy Black/White Lists}]({practice}.md) - Introduces how to use Terraform to automatically {lower-case first letter of H1}, including {resource/step categories}. Nested practices keep the middle directory in the link, e.g. `kafka/instance_configuration.md`.

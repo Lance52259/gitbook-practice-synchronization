@@ -1,7 +1,7 @@
 ---
 name: best-practice-doc
 description: 从 B 仓 examples 生成中英双语文档并 PR 到 C 仓（仓库由环境变量 / 配置指定，勿写死）
-version: "0.3.13"
+version: "0.3.14"
 # B/C 具体仓库不在此写死。运行时由必填环境变量 B_REPO / C_REPO（及 .env）注入。
 role_b: source examples repo（B_REPO, B_EXAMPLES_PATH, B_DEFAULT_BRANCH）
 role_c: docs + PR target repo（C_REPO, C_DOCS_ROOT, C_DEFAULT_BRANCH）
@@ -29,7 +29,7 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 |------|------|------|------|
 | **1** | **create** | `docs/zh-cn/best-practices/{service}/{practice}.md` | 中文版最佳实践正文 |
 | **2** | **create** | `docs/en-us/best-practices/{service}/{practice}.md` | 英文版最佳实践正文（与中文同一 `{service}/{practice}`） |
-| **3** | **create** 或 **update** | `docs/en-us/best-practices/{service}/index.md` | 英文分类页：**新建**须按「分类 index.md 规范」写满（对齐 Anti-DDoS，禁止精简版）；已存在则在现有列表标题下按 **英文实践标题（H1）字母序** 插入本条（含一句话说明）。现网若仍是 `## Best Practice List`，保持原标题；已有 `###` 分组时保留分组 |
+| **3** | **create** 或 **update** | `docs/en-us/best-practices/{service}/index.md` | 英文分类页：**新建**须按「分类 index.md 规范」写满（对齐 Anti-DDoS，禁止精简版），列表标题必须是 `## Best Practices List`；已存在则在现有列表标题下按 **英文实践标题（H1）字母序** 插入本条（含一句话说明）。已有 `###` 分组时保留分组 |
 | **4** | **update** | `docs/en-us/best-practices/README.md` | 英文文档导航：按服务目录名字母序插入；**标题与简介必须从英文 `index.md` 截取**（规则见「README 导航条目规范」）。禁止占位句。新服务必做；已有服务仅新增实践时可跳过 |
 | **5** | **update** | `docs/en-us/SUMMARY.md` | 英文 TOC：**一定存在**，只定点插入。已有服务 → 在该服务块内按 **英文实践标题（H1）字母序** 插入实践链接（**Introduction/`index.md` 始终置顶，不参与排序**）；**新增服务** → 再按服务目录名字母序插入「服务节点 + Introduction + 本实践」 |
 | **6** | **create** 或 **update** | `docs/zh-cn/best-practices/{service}/index.md` | 中文分类页：**新建**须按「分类 index.md 规范」写满（与英文同等篇幅）；已存在则插入列表项，**顺序跟随英文 index**（同一 `{practice}.md` 顺序）。已有 `###` 分组时保留分组 |
@@ -205,11 +205,11 @@ H2 **始终**写 `## 相关资源/数据源`，不随是否存在 data source / 
 
 - 华为云对应产品文档 index
 - 固定：`[华为云Provider文档](https://registry.terraform.io/providers/huaweicloud/huaweicloud/latest/docs)`
-- 源码目录链接，锚文本：`[{服务或产品名}{场景简述}最佳实践源码参考](https://github.com/{B_REPO}/tree/{B_DEFAULT_BRANCH}/examples/{b_service}/{b_practice})`  
+- 源码目录链接，锚文本：`[{服务名}{场景}最佳实践源码参考](https://github.com/{B_REPO}/tree/{B_DEFAULT_BRANCH}/examples/{b_service}/{b_practice})`  
   - `{B_REPO}` / `{B_DEFAULT_BRANCH}` 取自当前运行配置（勿写死某一组织/仓库）  
-  - **正确形态：** `[Anti-DDoS基础防护最佳实践源码参考](...)`、`[AAD黑白名单最佳实践源码参考](...)`  
-  - **错误：** 英文锚文本、仅写 `源码参考`  
-  - 注意：源码锚文本可含服务名 + 场景 +「最佳实践源码参考」；**不等于**把「最佳实践」写进正文 H1
+  - **正确形态：** `[Anti-DDoS基础防护最佳实践源码参考](...)`、`[AAD黑白名单最佳实践源码参考](...)`、`[DMS Kafka实例配置最佳实践源码参考](...)`  
+  - **错误：** 英文锚文本、仅写 `源码参考`、缺服务名（如 `实例配置最佳实践源码参考`、`查询资源配额最佳实践源码参考`）  
+  - 注意：源码锚文本必须含服务名 + 场景 +「最佳实践源码参考」；**不等于**把「最佳实践」写进正文 H1。嵌套 DMS 实践须含 `DMS`
 
 ---
 
@@ -266,9 +266,9 @@ Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud
    - Nested practices such as `dms/kafka/instance_configuration.md` or `workspace/desktop/basic.md` use `../../../introductions/prepare_before_deploy.md`
 2. Per-resource steps: **inline `variable` blocks only for variables first introduced in that step**, then `resource`/`data` (same as Anti-DDoS/ECS docs)
 3. **Deduplicate variables across steps (mandatory self-check after drafting):** each `variable "name"` may appear **once** in the whole practice doc. Declare it in the first step that needs it; later steps (e.g. blacklist step 3 and whitelist step 4 both using `instance_id`) must **only reference** `var.xxx` — **do not paste** the `variable` block again. If any name appears more than once, delete the later copies.
-4. Region comment above HCL: if no `region` argument, use  
+4. Region comment above HCL: if no `region` argument, **every** such block must use  
    `# Create … in the specified region (if the region parameter is omitted, it inherits the region specified in the current provider block)`  
-   （勿在句末多余堆砌 `by default`）
+   Do **not** use `defaults to the region specified`, `defaults to inheriting`, or `inherits the region from`. Do not mix the Skill sentence with those older variants in the same document.
 5. **tfvars step title must be:**  
    `### N. Preset Input Parameters Required for Resource Deployment (Optional)`  
    （`Required` + `(Optional)` 均不可省；禁止写成 `Preset Input Parameters for Resource Deployment`）
@@ -288,8 +288,11 @@ Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud
     `[Best Practice Source Code Reference For AAD Black/White Lists](...)`  
     `[Best Practice Source Code Reference For Anti-DDoS Basic Protection](...)`  
     `[Best Practice Source Code Reference For ECS Basic Instance](...)`  
+    `[Best Practice Source Code Reference For DMS Kafka Instance Configuration](...)`  
   - **Wrong:**  
     `Best Practice Source Code Reference For Deploy Black/White Lists`（多了 H1 的 `Deploy`，缺服务名）  
+    `Best Practice Source Code Reference For Instance Configuration`（缺服务名）  
+    `Best Practice Source Code Reference For Query Resource Quota`（缺服务名）  
     `AAD Black/White Lists Best Practice Source Code Reference`（语序颠倒）  
     `Best practice source code reference for ...`（大小写错误）
 
@@ -301,7 +304,7 @@ Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud
 > 权威对照：本 Skill、本仓库 `templates/category_index*.md`，以及 C 仓现网分类页样例（如 `docs/{zh-cn|en-us}/best-practices/anti-ddos/index.md`）。若 C 仓旧模板与本 Skill 冲突，以本 Skill 为准。  
 > **禁止**生成曾出现的精简版 index（见文末「错误示例」）。
 
-仅 **服务目录首次出现** 时 `create` 全文；已有服务只 **update**「最佳实践列表 / Best Practices List」中的一条（含链接 + 一句话说明）。已有英文分类页若仍使用 `## Best Practice List`，保持原标题并在该列表内插入，不要另起一段 `## Best Practices List`。已有 `###` 分组时保留分组，把新条目插入匹配的分组。
+仅 **服务目录首次出现** 时 `create` 全文；新建英文分类页的列表标题必须是 `## Best Practices List`，禁止写成 `## Best Practice List`。已有服务只 **update**「最佳实践列表 / Best Practices List」中的一条（含链接 + 一句话说明）。已有 `###` 分组时保留分组，把新条目插入匹配的分组。编排层仍能识别现网尚未改名的 `## Best Practice List`，以便在改名完成前插入条目；生成新建页时不要沿用该旧标题。
 
 ### 英文（步骤 3）固定骨架与内容量
 

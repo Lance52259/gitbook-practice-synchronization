@@ -34,13 +34,13 @@
 - 正文 H1 / index 列表：中文 `部署…`、英文 `Deploy …`；禁止 `AAD黑白名单最佳实践` / `AAD Black/White Lists`，且H1禁止重复出现服务名称（冗余表述）
 - 准备工作链接：服务级实践用 `../../introductions/prepare_before_deploy.md`；嵌套实践（如 `dms/kafka/`、`workspace/desktop/`）用 `../../../introductions/prepare_before_deploy.md`
 - 嵌套实践的 index 链接保留中间目录，如 `kafka/instance_configuration.md`
-- 已有英文分类页若仍是 `## Best Practice List`，在原列表内插入；已有 `###` 分组时保留分组
+- 新建英文分类页列表标题必须是 `## Best Practices List`，禁止 `## Best Practice List`；已有 `###` 分组时保留分组
 - H1/场景须对齐本实践 HCL；`eip-with-shared-bandwidth` ≠ associate（资源内 WHOLE+id vs `eip_bandwidth_associate`）
 - 资源章节 H2 固定为 `## 相关资源/数据源` / `## Related Resources/Data Sources`，禁止改成 `## 相关资源`、`## 相关数据源`、`## Related Resources`、`## Related Data Sources` 或 `## Related Resources and Data Sources`
 - 导语和子标题只写实际存在的部分：同时有资源和数据源时写「资源和数据源」/ `resources and data sources`；只有资源时写「主要资源」/ `main resources` 并省略空 `### 数据源`；只有数据源时写「主要数据源」/ `main data sources` 并省略空 `### 资源`。生成时不要照抄现网 DEH 英文导语里的单数 `main data source`
 - 数据源显示名必须带 `data.` 前缀，如 `data.huaweicloud_availability_zones`；不要照抄现网 DEH 缺少该前缀的写法
-- 无 region 参数时，英文注释必须使用 Skill 固定句 `inherits the region specified in the current provider block`，不要照抄现网 `defaults to` 短注释
-- 源码锚文本必须含服务名：中文 `{服务名}{场景}最佳实践源码参考`，英文 `Best Practice Source Code Reference For {ServiceName} {PracticeObject}`；不要照抄现网 DEH 缺服务名的锚文本
+- 无 region 参数时，每一处英文注释都必须使用 Skill 固定句 `inherits the region specified in the current provider block`，不要照抄现网 `defaults to` / `defaults to inheriting` / `inherits the region from`，也不要在同一文档混用新旧句式
+- 源码锚文本必须含服务名：中文 `{服务名}{场景}最佳实践源码参考`，英文 `Best Practice Source Code Reference For {ServiceName} {PracticeObject}`；嵌套 DMS 实践须含 `DMS`；不要照抄现网 DEH / Kafka 缺服务名的锚文本
 - tfvars 步骤标题含「（可选）」/ `Required … (Optional)`
 - 步骤 HCL 内联 `variable`；无 region 参数时用完整 region 缺省继承注释
 - 同一 `variable "name"` 全文仅声明一次；后续步骤禁止重复粘贴（生成后自检去重）
