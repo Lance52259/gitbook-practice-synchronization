@@ -16,6 +16,7 @@ This section contains the following best practices:
 
 * [{Practice title matching body H1, e.g. Deploy Black/White Lists}]({practice}.md) - Introduces how to use Terraform to automatically {lower-case first letter of H1}, including {resource/step categories}.
   Example: Introduces how to use Terraform to automatically deploy DCS master-standby Redis instances, including VPC creation, instance configuration, backup policy, and whitelist management.
+  Order the list by English H1 alphabetically, case-insensitive. Do not sort by `{practice}.md` filename. Keep Introduction/`index.md` out of this list.
 
 ## Reference Materials
 

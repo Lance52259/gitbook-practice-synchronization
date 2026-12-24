@@ -1,7 +1,7 @@
 ---
 name: best-practice-doc
 description: 从 B 仓 examples 生成中英双语文档并 PR 到 C 仓（仓库由环境变量 / 配置指定，勿写死）
-version: "0.3.9"
+version: "0.3.10"
 # B/C 具体仓库不在此写死。运行时由必填环境变量 B_REPO / C_REPO（及 .env）注入。
 role_b: source examples repo（B_REPO, B_EXAMPLES_PATH, B_DEFAULT_BRANCH）
 role_c: docs + PR target repo（C_REPO, C_DOCS_ROOT, C_DEFAULT_BRANCH）
@@ -113,7 +113,9 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
   禁止 `AAD 相关 Terraform 最佳实践。` / `AAD Terraform best practices.` 等占位句。
 - 新建服务的 `index.md` 禁止精简版（单段 What is、一句 Overview、无列表导语/无条目说明、参考资料写成 Provider 文档）。
 - 正文 H1 / index 列表标题禁止写成 `AAD黑白名单最佳实践`、`AAD Black/White Lists`（缺 Deploy/部署、或中文带「最佳实践」后缀）；须对齐 `部署…` / `Deploy …`。
+- 资源章节 H2 固定为 `## 相关资源/数据源` / `## Related Resources/Data Sources`，**禁止**改成 `## 相关资源`、`## 相关数据源`、`## Related Resources`、`## Related Data Sources` 或 `## Related Resources and Data Sources`。
 - 无 data source 时禁止导语写「资源和数据源」且禁止空的 `### 数据源` 小节。
+- 仅有 data source、没有 resource 时，导语只写数据源，禁止空的 `### 资源` 小节。
 - tfvars 步骤标题必须含「（可选）」/ `(Optional)`。
 - 同一 `variable "name"` 不得在多个操作步骤中重复声明（后步只引用 `var.name`）；生成后须自检去重。
 
@@ -156,9 +158,11 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 4. `## 操作步骤`
 5. `## 参考信息`
 
-### 相关资源/数据源（按源码实际情况二选一）
+### 相关资源/数据源（H2 固定；导语与子标题按源码实际情况三选一）
 
-**有 data source 时**（对齐 ECS）：
+H2 **始终**写 `## 相关资源/数据源`，不随是否存在 data source / resource 改名。
+
+**同时有 resource 和 data source 时**（对齐 ECS）：
 
 - 导语固定：`本最佳实践涉及以下主要资源和数据源：`
 - 必须含小节：`### 数据源` → `### 资源` → `### 资源/数据源依赖关系`
@@ -168,6 +172,12 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 - 导语固定：`本最佳实践涉及以下主要资源：`（**禁止**写「资源和数据源」）
 - **不要**输出空的 `### 数据源`
 - 只保留：`### 资源` → `### 资源/数据源依赖关系`（依赖树标题仍用此固定名）
+
+**仅有 data source、没有 resource 时**（对齐 DEH 配额查询）：
+
+- 导语固定：`本最佳实践涉及以下主要数据源：`（**禁止**写「资源和数据源」）
+- **不要**输出空的 `### 资源`
+- 只保留：`### 数据源` → `### 资源/数据源依赖关系`（依赖树标题仍用此固定名）
 
 资源链接显示名用产品中文名 + resource type，如 `[DDoS高防实例（huaweicloud_aad_instance）](...)`。
 
@@ -225,7 +235,9 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 
 ### Related Resources/Data Sources
 
-**When the source has data sources** (ECS-style):
+H2 is **always** `## Related Resources/Data Sources`. Do **not** rename it to `## Related Resources`, `## Related Data Sources`, or `## Related Resources and Data Sources`.
+
+**When the source has both resources and data sources** (ECS-style):
 
 - Lead-in: `This best practice involves the following main resources and data sources:`
 - Subsections: `### Data Sources` → `### Resources` → `### Resource/Data Source Dependencies`
@@ -235,6 +247,12 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 - Lead-in: `This best practice involves the following main resources:`（**do not** say “resources and data sources”）
 - **Omit** empty `### Data Sources`
 - Keep: `### Resources` → `### Resource/Data Source Dependencies`
+
+**When there are only data sources and no resources** (DEH quota-query style):
+
+- Lead-in: `This best practice involves the following main data sources:`（**do not** say “resources and data sources”）
+- **Omit** empty `### Resources`
+- Keep: `### Data Sources` → `### Resource/Data Source Dependencies`
 
 Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud_aad_instance)](...)`.
 
