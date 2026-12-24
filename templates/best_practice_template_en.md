@@ -15,6 +15,7 @@ This best practice involves the following main resources and data sources:
 ### Data Sources
 
 - [{Description} (data.huaweicloud_xxx)](https://registry.terraform.io/providers/huaweicloud/huaweicloud/latest/docs/data-sources/xxx)
+(Data source display names must include the `data.` prefix.)
 
 ### Resources
 
@@ -40,7 +41,7 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 Add the following script to the TF file (e.g., main.tf):
 
 ```hcl
-# If region is omitted, use the full inheritance sentence: in the specified region (if the region parameter is omitted, it inherits the region specified in the current provider block)
+# If region is omitted, use the full inheritance sentence: in the specified region (if the region parameter is omitted, it inherits the region specified in the current provider block). Do not copy live `defaults to` short comments.
 # Declare a variable only when it is first introduced in this step; if a previous step already declared the same name, do not paste the variable block again and only reference var.xxx
 variable "example_name" {
   description = "…"

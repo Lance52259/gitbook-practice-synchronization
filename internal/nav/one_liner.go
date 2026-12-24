@@ -13,8 +13,8 @@ import (
 var (
 	indexItemOneLinerRe = regexp.MustCompile(`(?m)^\*\s+\[[^\]]+\]\(([^)]+\.md)\)\s+-\s+(.+)$`)
 	resourceBulletRe    = regexp.MustCompile(`(?m)^[\*\-]\s*\[([^\]]+)\]\([^)]*\)`)
-	resourceTypeRe      = regexp.MustCompile(`(?i)[（(]huaweicloud_([a-z0-9_]+)[）)]`)
-	huaweicloudTokenRe  = regexp.MustCompile(`(?i)huaweicloud_[a-z0-9_]+`)
+	resourceTypeRe      = regexp.MustCompile(`(?i)[（(](?:data\.)?huaweicloud_([a-z0-9_]+)[）)]`)
+	huaweicloudTokenRe  = regexp.MustCompile(`(?i)(?:data\.)?huaweicloud_[a-z0-9_]+`)
 )
 
 // DefaultEnglishOneLiner builds an index-list blurb in the valuable C-repo style:
@@ -145,7 +145,7 @@ func ResourceHintsFromPractice(content string) []string {
 }
 
 // cleanResourceDisplayLabel strips Terraform type suffixes such as
-// (huaweicloud_dcs_custom_template) / （huaweicloud_dcs_custom_template）.
+// (huaweicloud_dcs_custom_template) / (data.huaweicloud_availability_zones).
 // Existing C-repo ZH index lines never expose raw resource type names.
 func cleanResourceDisplayLabel(label string) string {
 	label = strings.TrimSpace(label)
@@ -157,6 +157,9 @@ func cleanResourceDisplayLabel(label string) string {
 	label = strings.TrimSpace(label)
 	label = strings.TrimRight(label, "（( ")
 	label = strings.TrimSpace(label)
+	label = strings.TrimSuffix(label, "data.")
+	label = strings.TrimSuffix(label, "data")
+	label = strings.TrimSpace(strings.TrimRight(label, "（( "))
 	if huaweicloudTokenRe.MatchString(label) {
 		return ""
 	}
@@ -344,13 +347,13 @@ func contentFromFiles(files []model.DocFileChange, want string) string {
 
 func translateHintsToZH(en []string) []string {
 	repl := map[string]string{
-		"vpc creation":                  "VPC创建",
-		"subnet configuration":          "子网配置",
-		"security group configuration":  "安全组配置",
-		"whitelist management":          "白名单管理",
-		"backup policy":                 "备份策略",
-		"instance configuration":        "实例配置",
-		"basic network setup":           "基础网络设置",
+		"vpc creation":                 "VPC创建",
+		"subnet configuration":         "子网配置",
+		"security group configuration": "安全组配置",
+		"whitelist management":         "白名单管理",
+		"backup policy":                "备份策略",
+		"instance configuration":       "实例配置",
+		"basic network setup":          "基础网络设置",
 	}
 	out := make([]string, 0, len(en))
 	for _, h := range en {

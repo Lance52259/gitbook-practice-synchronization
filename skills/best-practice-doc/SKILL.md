@@ -1,7 +1,7 @@
 ---
 name: best-practice-doc
 description: 从 B 仓 examples 生成中英双语文档并 PR 到 C 仓（仓库由环境变量 / 配置指定，勿写死）
-version: "0.3.12"
+version: "0.3.13"
 # B/C 具体仓库不在此写死。运行时由必填环境变量 B_REPO / C_REPO（及 .env）注入。
 role_b: source examples repo（B_REPO, B_EXAMPLES_PATH, B_DEFAULT_BRANCH）
 role_c: docs + PR target repo（C_REPO, C_DOCS_ROOT, C_DEFAULT_BRANCH）
@@ -114,6 +114,7 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 - 新建服务的 `index.md` 禁止精简版（单段 What is、一句 Overview、无列表导语/无条目说明、参考资料写成 Provider 文档）。
 - 正文 H1 / index 列表标题禁止写成 `AAD黑白名单最佳实践`、`AAD Black/White Lists`（缺 Deploy/部署、或中文带「最佳实践」后缀）；须对齐 `部署…` / `Deploy …`。
 - 资源章节 H2 固定为 `## 相关资源/数据源` / `## Related Resources/Data Sources`，**禁止**改成 `## 相关资源`、`## 相关数据源`、`## Related Resources`、`## Related Data Sources` 或 `## Related Resources and Data Sources`。
+- 数据源显示名必须带 `data.` 前缀，例如 `data.huaweicloud_availability_zones`。
 - 无 data source 时禁止导语写「资源和数据源」且禁止空的 `### 数据源` 小节。
 - 仅有 data source、没有 resource 时，导语只写数据源，禁止空的 `### 资源` 小节。
 - tfvars 步骤标题必须含「（可选）」/ `(Optional)`。
@@ -134,7 +135,7 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 
 ## 中文正文结构（步骤 1，固定标题顺序）
 
-对齐 `docs/zh-cn/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md` 与 `templates/best_practice_template.md`。英文正文对齐 `templates/best_practice_template_en.md`。
+对齐 `docs/zh-cn/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md` 与 `templates/best_practice_template.md`。英文正文对齐 `templates/best_practice_template_en.md`。章节结构可参考现网样例；region 注释、数据源 `data.` 前缀和源码锚文本以本 Skill 固定句为准，不要照抄现网英文短注释或 DEH 缺服务名的锚文本。
 
 ### 标题与命名（与现网一致）
 
@@ -179,7 +180,7 @@ H2 **始终**写 `## 相关资源/数据源`，不随是否存在 data source / 
 - **不要**输出空的 `### 资源`
 - 只保留：`### 数据源` → `### 资源/数据源依赖关系`（依赖树标题仍用此固定名）
 
-资源链接显示名用产品中文名 + resource type，如 `[DDoS高防实例（huaweicloud_aad_instance）](...)`。
+资源链接显示名用产品中文名 + resource type，如 `[DDoS高防实例（huaweicloud_aad_instance）](...)`。数据源链接显示名必须带 `data.` 前缀，如 `[可用区列表查询数据源（data.huaweicloud_availability_zones）](...)`。
 
 ### 操作步骤硬性要求
 
@@ -214,7 +215,7 @@ H2 **始终**写 `## 相关资源/数据源`，不随是否存在 data source / 
 
 ## 英文正文结构（步骤 2，固定标题顺序）
 
-对齐 `docs/en-us/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md` 与 `templates/best_practice_template_en.md`（与中文镜像）。
+对齐 `docs/en-us/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md` 与 `templates/best_practice_template_en.md`（与中文镜像）。章节结构可参考现网样例；region 注释、数据源 `data.` 前缀和源码锚文本以本 Skill 固定句为准，不要照抄现网英文 `defaults to` 短注释，也不要照抄 DEH 缺服务名的源码锚文本。
 
 ### Title and naming
 
@@ -256,7 +257,7 @@ H2 is **always** `## Related Resources/Data Sources`. Do **not** rename it to `#
 - **Omit** empty `### Resources`
 - Keep: `### Data Sources` → `### Resource/Data Source Dependencies`
 
-Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud_aad_instance)](...)`.
+Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud_aad_instance)](...)`. Data source display names **must** include the `data.` prefix, e.g. `[Availability Zones Query Data Source (data.huaweicloud_availability_zones)](...)`.
 
 ### Operation Steps
 
