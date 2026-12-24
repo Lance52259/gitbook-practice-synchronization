@@ -8,7 +8,7 @@
 
 ## 相关资源/数据源
 
-（无 data source 时导语改为「本最佳实践涉及以下主要资源：」，并删除下面的「### 数据源」整节。）
+（H2 固定为「相关资源/数据源」，不要改成「相关资源」或「相关数据源」。按源码实际情况三选一：同时有资源和数据源时，导语写「本最佳实践涉及以下主要资源和数据源：」；无 data source 时，导语改为「本最佳实践涉及以下主要资源：」，并删除下面的「### 数据源」整节；仅有 data source、没有 resource 时，导语改为「本最佳实践涉及以下主要数据源：」，并删除下面的「### 资源」整节。）
 
 本最佳实践涉及以下主要资源和数据源：
 
@@ -33,6 +33,7 @@ data.huaweicloud_xxx
 
 在指定工作空间中准备好用于编写当前最佳实践脚本的TF文件（如main.tf），确保其中（也可以是其他同级目录下的TF文件）包含部署资源所需的provider版本声明和华为云鉴权信息。
 配置介绍参考[部署华为云资源前的准备工作](../../introductions/prepare_before_deploy.md)一文中的介绍。
+（服务级实践用 `../../introductions/prepare_before_deploy.md`；含中间目录的实践如 `dms/kafka/`、`workspace/desktop/` 用 `../../../introductions/prepare_before_deploy.md`。）
 
 ### 2. {按脚本顺序说明第一个数据源或资源}
 

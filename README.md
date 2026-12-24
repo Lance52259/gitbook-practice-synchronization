@@ -243,7 +243,7 @@ make build
 
 - 测试与源码同目录：`*_test.go`
 - 本地联调建议：`MAX_PRACTICES=1` + `DRY_RUN=true`（同服务多实践时，未合入的 open PR 会挡住该服务其余条目）
-- 生成规范变更请同步更新 `skills/best-practice-doc/SKILL.md`
+- 生成规范变更请同步更新 `skills/best-practice-doc/SKILL.md`、速查清单 `skills/best-practice-doc/references/hcbp-demo-checklist.md` 与 `templates/`
 
 ---
 

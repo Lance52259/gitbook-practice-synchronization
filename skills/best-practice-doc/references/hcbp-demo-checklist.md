@@ -1,14 +1,16 @@
 # hcbp-demo 变更清单速查（中英双语）
 
-来源约定见 C 仓（`$C_REPO`，如 [chnsz/hcbp-demo](https://github.com/chnsz/hcbp-demo)）的
-[.cursor/rules/best-practice-style.mdc](https://github.com/chnsz/hcbp-demo/blob/master/.cursor/rules/best-practice-style.mdc) 与模板：
+本清单是 [`SKILL.md`](../SKILL.md) 的速查摘要，生成时以 Skill 正文为准。若与 C 仓（`$C_REPO`，如 [chnsz/hcbp-demo](https://github.com/chnsz/hcbp-demo)）旧模板或风格规则冲突，仍按本 Skill 执行。
 
-- [templates/best_practice.md](https://github.com/chnsz/hcbp-demo/blob/master/templates/best_practice.md)
-- [templates/category_index.md](https://github.com/chnsz/hcbp-demo/blob/master/templates/category_index.md)
+对照文件：
+
+- Skill：[`skills/best-practice-doc/SKILL.md`](../SKILL.md)
+- 正文模板：[`templates/best_practice_template.md`](../../../templates/best_practice_template.md)、[`templates/best_practice_template_en.md`](../../../templates/best_practice_template_en.md)
+- 分类页模板：[`templates/category_index_template.md`](../../../templates/category_index_template.md)、[`templates/category_index_template_en.md`](../../../templates/category_index_template_en.md)
 
 ## 强制顺序（1 → 8）
 
-英文侧（2–5）先按**英文字母序**定目录；中文侧（6–8）**跟随**英文顺序。
+英文侧（2–5）先按**英文实践标题（H1）字母序**定目录；中文侧（6–8）**跟随**英文路径顺序。不要按 `{practice}.md` 文件名排序。
 
 | # | 文件 | 动作 |
 |---|------|------|
@@ -30,8 +32,12 @@
 - 英文源码参考链接锚文本：`Best Practice Source Code Reference For {ServiceName} {PracticeObject}`（如 `… For AAD Black/White Lists`；**不要**带 `Deploy`；勿颠倒语序）
 - 中文源码参考链接锚文本：`{服务名}{场景}最佳实践源码参考`（「最佳实践」字样只出现在源码锚文本，不出现在正文 H1）
 - 正文 H1 / index 列表：中文 `部署…`、英文 `Deploy …`；禁止 `AAD黑白名单最佳实践` / `AAD Black/White Lists`，且H1禁止重复出现服务名称（冗余表述）
+- 准备工作链接：服务级实践用 `../../introductions/prepare_before_deploy.md`；嵌套实践（如 `dms/kafka/`、`workspace/desktop/`）用 `../../../introductions/prepare_before_deploy.md`
+- 嵌套实践的 index 链接保留中间目录，如 `kafka/instance_configuration.md`
+- 已有英文分类页若仍是 `## Best Practice List`，在原列表内插入；已有 `###` 分组时保留分组
 - H1/场景须对齐本实践 HCL；`eip-with-shared-bandwidth` ≠ associate（资源内 WHOLE+id vs `eip_bandwidth_associate`）
-- 最佳实践脚本不包含 data source 时：不再使用 `## 相关资源/数据源` 作为章节名称，而是使用 `## 相关资源`，反之则只使用 `## 相关数据源` 作为标题；同时导语也沿用此规则限制文本内容，不体现不存在的部分，如只包含资源则只写「主要资源」/ `main resources`，且子标题禁止空 `### 资源` 或 `### 数据源`，没有则不写对应章节
+- 资源章节 H2 固定为 `## 相关资源/数据源` / `## Related Resources/Data Sources`，禁止改成 `## 相关资源`、`## 相关数据源`、`## Related Resources`、`## Related Data Sources` 或 `## Related Resources and Data Sources`
+- 导语和子标题只写实际存在的部分：同时有资源和数据源时写「资源和数据源」/ `resources and data sources`；只有资源时写「主要资源」/ `main resources` 并省略空 `### 数据源`；只有数据源时写「主要数据源」/ `main data sources` 并省略空 `### 资源`
 - tfvars 步骤标题含「（可选）」/ `Required … (Optional)`
 - 步骤 HCL 内联 `variable`；无 region 参数时用完整 region 缺省继承注释
 - 同一 `variable "name"` 全文仅声明一次；后续步骤禁止重复粘贴（生成后自检去重）
