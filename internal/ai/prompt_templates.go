@@ -63,10 +63,19 @@ func (p *PromptTemplates) BuildMessages(in BuildMessagesInput) ([]provider.ChatM
 	if err != nil {
 		return nil, err
 	}
-	enTemplate, _ := p.LoadTemplate("best_practice_template_en.md")
+	enTemplate, err := p.LoadTemplate("best_practice_template_en.md")
+	if err != nil {
+		return nil, err
+	}
 	practiceBlock := formatPracticeTemplates(template, enTemplate)
-	categoryZH, _ := p.LoadTemplate("category_index_template.md")
-	categoryEN, _ := p.LoadTemplate("category_index_template_en.md")
+	categoryZH, err := p.LoadTemplate("category_index_template.md")
+	if err != nil {
+		return nil, err
+	}
+	categoryEN, err := p.LoadTemplate("category_index_template_en.md")
+	if err != nil {
+		return nil, err
+	}
 	categoryBlock := formatCategoryTemplates(categoryZH, categoryEN)
 
 	refs, _ := in.Skill.ReadReferences(8)

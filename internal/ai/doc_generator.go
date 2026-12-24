@@ -420,6 +420,10 @@ Reply with ONE JSON object only. Fix both language bodies:
 - ZH H1 starts with 部署; EN H1 starts with Deploy
 - Resource section H2 stays ## 相关资源/数据源 / ## Related Resources/Data Sources
 - Lead-in and ### subsections must match the resources/data sources that actually exist
+- Required sections: ZH 应用场景/操作步骤/参考信息; EN Application Scenario / Operation Steps / Reference Information
+- tfvars step title must include （可选） / Required … (Optional)
+- Each variable name may be declared only once
+- Source anchors: ZH 最佳实践源码参考; EN Best Practice Source Code Reference For {ServiceName} {PracticeObject} without Deploy
 - prepare_before_deploy.md relative path must match the practice directory depth`, err)
 }
 
