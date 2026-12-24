@@ -144,6 +144,10 @@ func TestCanonicalizePrepareLinksNested(t *testing.T) {
 func TestValidatePracticeBodies(t *testing.T) {
 	okZH := `# 部署基础实例
 
+## 应用场景
+
+本最佳实践将介绍如何使用Terraform自动化部署基础实例。
+
 ## 相关资源/数据源
 
 本最佳实践涉及以下主要资源和数据源：
@@ -159,8 +163,18 @@ func TestValidatePracticeBodies(t *testing.T) {
 ## 操作步骤
 
 配置介绍参考[部署华为云资源前的准备工作](../../introductions/prepare_before_deploy.md)一文中的介绍。
+
+### 3. 预设资源部署所需的入参（可选）
+
+## 参考信息
+
+- [ECS基础实例最佳实践源码参考](https://example)
 `
 	okEN := `# Deploy Basic Instance
+
+## Application Scenario
+
+This best practice will introduce how to use Terraform to deploy a basic instance.
 
 ## Related Resources/Data Sources
 
@@ -177,6 +191,12 @@ This best practice involves the following main resources and data sources:
 ## Operation Steps
 
 Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introductions/prepare_before_deploy.md) document.
+
+### 3. Preset Input Parameters Required for Resource Deployment (Optional)
+
+## Reference Information
+
+- [Best Practice Source Code Reference For ECS Basic Instance](https://example)
 `
 	files := []model.DocFileChange{
 		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH},
@@ -195,6 +215,10 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 	badLead := []model.DocFileChange{
 		{Path: "docs/zh-cn/best-practices/anti-ddos/basic.md", Content: `# 部署基础防护
 
+## 应用场景
+
+本最佳实践将介绍如何使用Terraform自动化部署基础防护。
+
 ## 相关资源/数据源
 
 本最佳实践涉及以下主要资源和数据源：
@@ -206,8 +230,18 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 ## 操作步骤
 
 配置介绍参考[部署华为云资源前的准备工作](../../introductions/prepare_before_deploy.md)一文中的介绍。
+
+### 3. 预设资源部署所需的入参（可选）
+
+## 参考信息
+
+- [Anti-DDoS基础防护最佳实践源码参考](https://example)
 `},
 		{Path: "docs/en-us/best-practices/anti-ddos/basic.md", Content: `# Deploy Basic Protection
+
+## Application Scenario
+
+This best practice will introduce how to use Terraform to deploy basic protection.
 
 ## Related Resources/Data Sources
 
@@ -220,6 +254,12 @@ This best practice involves the following main resources:
 ## Operation Steps
 
 Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introductions/prepare_before_deploy.md) document.
+
+### 3. Preset Input Parameters Required for Resource Deployment (Optional)
+
+## Reference Information
+
+- [Best Practice Source Code Reference For Anti-DDoS Basic Protection](https://example)
 `},
 	}
 	if err := ai.ValidatePracticeBodies(badLead, "anti-ddos", "basic"); err == nil {
@@ -236,6 +276,94 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 	nested[0].Content = okZH
 	if err := ai.ValidatePracticeBodies(nested, "dms", "kafka/instance_configuration"); err == nil {
 		t.Fatal("expected nested prepare path depth to fail")
+	}
+
+	dehZH := `# 部署查询资源配额
+
+## 应用场景
+
+本最佳实践将介绍如何使用Terraform自动化查询资源配额。
+
+## 相关资源/数据源
+
+本最佳实践涉及以下主要数据源：
+
+### 数据源
+
+- [配额](https://example)
+
+## 操作步骤
+
+配置介绍参考[部署华为云资源前的准备工作](../../introductions/prepare_before_deploy.md)一文中的介绍。
+
+### 3. 预设资源部署所需的入参（可选）
+
+## 参考信息
+
+- [DEH查询资源配额最佳实践源码参考](https://example)
+`
+	dehEN := `# Deploy Query Resource Quota
+
+## Application Scenario
+
+This best practice will introduce how to use Terraform to query resource quotas.
+
+## Related Resources/Data Sources
+
+This best practice involves the following main data source:
+
+### Data Sources
+
+- [Quotas](https://example)
+
+## Operation Steps
+
+Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introductions/prepare_before_deploy.md) document.
+
+### 3. Preset Input Parameters Required for Resource Deployment (Optional)
+
+## Reference Information
+
+- [Best Practice Source Code Reference For DEH Query Resource Quota](https://example)
+`
+	deh := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/deh/query_resource_quota.md", Content: dehZH},
+		{Path: "docs/en-us/best-practices/deh/query_resource_quota.md", Content: dehEN},
+	}
+	if err := ai.ValidatePracticeBodies(deh, "deh", "query_resource_quota"); err != nil {
+		t.Fatalf("singular live DEH lead-in should pass: %v", err)
+	}
+
+	badSteps := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: stringsReplace(okEN, "## Operation Steps", "## Implementation Steps")},
+	}
+	if err := ai.ValidatePracticeBodies(badSteps, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected Implementation Steps to fail")
+	}
+
+	badTFVars := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: stringsReplace(okZH, "预设资源部署所需的入参（可选）", "预设资源部署所需的入参")},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okEN},
+	}
+	if err := ai.ValidatePracticeBodies(badTFVars, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected missing tfvars optional marker to fail")
+	}
+
+	dupVar := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH + "\n```hcl\nvariable \"name\" {}\nvariable \"name\" {}\n```\n"},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okEN},
+	}
+	if err := ai.ValidatePracticeBodies(dupVar, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected duplicate variable declaration to fail")
+	}
+
+	badAnchor := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: stringsReplace(okEN, "Best Practice Source Code Reference For ECS Basic Instance", "Best Practice Source Code Reference For Deploy Basic Instance")},
+	}
+	if err := ai.ValidatePracticeBodies(badAnchor, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected Deploy in English source anchor to fail")
 	}
 }
 

@@ -9,7 +9,10 @@ import (
 	"github.com/chnsz/gitbook-practice-synchronization/internal/model"
 )
 
-var prepareLinkRe = regexp.MustCompile(`\((?:\.\./)+introductions/prepare_before_deploy\.md\)`)
+var (
+	prepareLinkRe  = regexp.MustCompile(`\((?:\.\./)+introductions/prepare_before_deploy\.md\)`)
+	variableDeclRe = regexp.MustCompile(`variable\s+"([^"]+)"`)
+)
 
 // PrepareRelPath returns the relative link from a practice body to prepare_before_deploy.md.
 // Service-level docs use ../../; each extra nested directory adds one more ../.
@@ -126,7 +129,16 @@ func validateOnePracticeBody(content string, chinese bool, slug string) error {
 	if !strings.Contains(content, wantPrepare) {
 		return fmt.Errorf("prepare link must use %s", wantPrepare)
 	}
-	return nil
+	if err := validateRequiredSections(content, chinese); err != nil {
+		return err
+	}
+	if err := validateTFVarsTitle(content, chinese); err != nil {
+		return err
+	}
+	if err := validateUniqueVariables(content); err != nil {
+		return err
+	}
+	return validateSourceAnchor(content, chinese)
 }
 
 func validateLeadIn(section string, chinese, hasRes, hasDS bool) error {
@@ -168,8 +180,8 @@ func validateLeadIn(section string, chinese, hasRes, hasDS bool) error {
 			if strings.Contains(lower, "resources and data sources") {
 				return fmt.Errorf("data-source-only lead-in must not mention resources and data sources")
 			}
-			if !strings.Contains(lower, "main data sources") {
-				return fmt.Errorf("data-source-only lead-in must mention main data sources")
+			if !strings.Contains(lower, "main data source") {
+				return fmt.Errorf("data-source-only lead-in must mention main data source(s)")
 			}
 		}
 	}
@@ -215,4 +227,62 @@ func sectionHasHeading(section, heading string) bool {
 		}
 	}
 	return false
+}
+
+func validateRequiredSections(content string, chinese bool) error {
+	required := []string{"## Application Scenario", "## Operation Steps", "## Reference Information"}
+	forbidden := []string{"## Implementation Steps"}
+	if chinese {
+		required = []string{"## 应用场景", "## 操作步骤", "## 参考信息"}
+		forbidden = nil
+	}
+	for _, heading := range forbidden {
+		if sectionHasHeading(content, heading) {
+			return fmt.Errorf("English steps heading must be ## Operation Steps, got %s", heading)
+		}
+	}
+	for _, heading := range required {
+		if !sectionHasHeading(content, heading) {
+			return fmt.Errorf("missing required H2 %s", heading)
+		}
+	}
+	return nil
+}
+
+func validateTFVarsTitle(content string, chinese bool) error {
+	want := "Preset Input Parameters Required for Resource Deployment (Optional)"
+	if chinese {
+		want = "预设资源部署所需的入参（可选）"
+	}
+	if !strings.Contains(content, want) {
+		return fmt.Errorf("tfvars step title must contain %s", want)
+	}
+	return nil
+}
+
+func validateUniqueVariables(content string) error {
+	counts := map[string]int{}
+	for _, m := range variableDeclRe.FindAllStringSubmatch(content, -1) {
+		counts[m[1]]++
+		if counts[m[1]] > 1 {
+			return fmt.Errorf("variable %q declared more than once", m[1])
+		}
+	}
+	return nil
+}
+
+func validateSourceAnchor(content string, chinese bool) error {
+	if chinese {
+		if !strings.Contains(content, "最佳实践源码参考") {
+			return fmt.Errorf("Chinese source anchor must contain 最佳实践源码参考")
+		}
+		return nil
+	}
+	if strings.Contains(content, "Best Practice Source Code Reference For Deploy") {
+		return fmt.Errorf("English source anchor must not include Deploy")
+	}
+	if !strings.Contains(content, "Best Practice Source Code Reference For ") {
+		return fmt.Errorf("English source anchor must be Best Practice Source Code Reference For {ServiceName} {PracticeObject}")
+	}
+	return nil
 }

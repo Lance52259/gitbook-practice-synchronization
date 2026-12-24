@@ -8,7 +8,7 @@
 
 ## Related Resources/Data Sources
 
-(H2 is fixed as `Related Resources/Data Sources`. Do not rename it to `Related Resources`, `Related Data Sources`, or `Related Resources and Data Sources`. Choose one of three lead-ins from the source: when both resources and data sources exist, use `This best practice involves the following main resources and data sources:`; when there is no data source, use `This best practice involves the following main resources:` and delete the `### Data Sources` section; when there are only data sources and no resources, use `This best practice involves the following main data sources:` and delete the `### Resources` section.)
+(H2 is fixed as `Related Resources/Data Sources`. Do not rename it to `Related Resources`, `Related Data Sources`, or `Related Resources and Data Sources`. Choose one of three lead-ins from the source: when both resources and data sources exist, use `This best practice involves the following main resources and data sources:`; when there is no data source, use `This best practice involves the following main resources:` and delete the `### Data Sources` section; when there are only data sources and no resources, use `This best practice involves the following main data sources:` and delete the `### Resources` section. Do not shorten the lead-in to `main data source`.)
 
 This best practice involves the following main resources and data sources:
 
@@ -96,6 +96,6 @@ After the script configuration is complete, perform the following steps to creat
 
 - [Huawei Cloud {Product} Product Documentation](https://support.huaweicloud.com/{product}/index.html)
 - [Huawei Cloud Provider Documentation](https://registry.terraform.io/providers/huaweicloud/huaweicloud/latest/docs)
-- [Best Practice Source Code Reference For {ServiceName} {PracticeObject}](https://github.com/{B_REPO}/tree/{B_DEFAULT_BRANCH}/examples/{service}/{practice})
+- [Best Practice Source Code Reference For {ServiceName} {PracticeObject}](https://github.com/{B_REPO}/tree/{B_DEFAULT_BRANCH}/examples/{b_service}/{b_practice})
 
 (The source-code anchor must be `Best Practice Source Code Reference For {ServiceName} {PracticeObject}`, for example `Best Practice Source Code Reference For AAD Black/White Lists`. Include the service name and do **not** include `Deploy`.)

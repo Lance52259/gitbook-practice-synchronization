@@ -1,7 +1,7 @@
 ---
 name: best-practice-doc
 description: 从 B 仓 examples 生成中英双语文档并 PR 到 C 仓（仓库由环境变量 / 配置指定，勿写死）
-version: "0.3.11"
+version: "0.3.12"
 # B/C 具体仓库不在此写死。运行时由必填环境变量 B_REPO / C_REPO（及 .env）注入。
 role_b: source examples repo（B_REPO, B_EXAMPLES_PATH, B_DEFAULT_BRANCH）
 role_c: docs + PR target repo（C_REPO, C_DOCS_ROOT, C_DEFAULT_BRANCH）
@@ -29,10 +29,10 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 |------|------|------|------|
 | **1** | **create** | `docs/zh-cn/best-practices/{service}/{practice}.md` | 中文版最佳实践正文 |
 | **2** | **create** | `docs/en-us/best-practices/{service}/{practice}.md` | 英文版最佳实践正文（与中文同一 `{service}/{practice}`） |
-| **3** | **create** 或 **update** | `docs/en-us/best-practices/{service}/index.md` | 英文分类页：**新建**须按「分类 index.md 规范」写满（对齐 Anti-DDoS，禁止精简版）；已存在则只在 Best Practices List 按 **英文实践标题（H1）字母序** 插入本条（含一句话说明） |
+| **3** | **create** 或 **update** | `docs/en-us/best-practices/{service}/index.md` | 英文分类页：**新建**须按「分类 index.md 规范」写满（对齐 Anti-DDoS，禁止精简版）；已存在则在现有列表标题下按 **英文实践标题（H1）字母序** 插入本条（含一句话说明）。现网若仍是 `## Best Practice List`，保持原标题；已有 `###` 分组时保留分组 |
 | **4** | **update** | `docs/en-us/best-practices/README.md` | 英文文档导航：按服务目录名字母序插入；**标题与简介必须从英文 `index.md` 截取**（规则见「README 导航条目规范」）。禁止占位句。新服务必做；已有服务仅新增实践时可跳过 |
 | **5** | **update** | `docs/en-us/SUMMARY.md` | 英文 TOC：**一定存在**，只定点插入。已有服务 → 在该服务块内按 **英文实践标题（H1）字母序** 插入实践链接（**Introduction/`index.md` 始终置顶，不参与排序**）；**新增服务** → 再按服务目录名字母序插入「服务节点 + Introduction + 本实践」 |
-| **6** | **create** 或 **update** | `docs/zh-cn/best-practices/{service}/index.md` | 中文分类页：**新建**须按「分类 index.md 规范」写满（与英文同等篇幅）；已存在则只追加列表项。**列表顺序与英文 index 一致**（同一 `{practice}.md` 顺序） |
+| **6** | **create** 或 **update** | `docs/zh-cn/best-practices/{service}/index.md` | 中文分类页：**新建**须按「分类 index.md 规范」写满（与英文同等篇幅）；已存在则插入列表项，**顺序跟随英文 index**（同一 `{practice}.md` 顺序）。已有 `###` 分组时保留分组 |
 | **7** | **update** | `docs/zh-cn/best-practices/README.md` | 中文文档导航：顺序跟随英文；**标题与简介必须从中文 `index.md` 截取**（规则见下节「README 导航条目规范」）。禁止占位句。新服务必做；已有服务仅新增实践时可跳过 |
 | **8** | **update** | `docs/zh-cn/SUMMARY.md` | 中文 TOC：**一定存在**，只定点插入。结构/相对位置与英文 SUMMARY **对齐**（同一 `{service}/{practice}` 链接路径顺序；**新增服务**时同步插入服务块） |
 
@@ -173,7 +173,7 @@ H2 **始终**写 `## 相关资源/数据源`，不随是否存在 data source / 
 - **不要**输出空的 `### 数据源`
 - 只保留：`### 资源` → `### 资源/数据源依赖关系`（依赖树标题仍用此固定名）
 
-**仅有 data source、没有 resource 时**（对齐 DEH 配额查询）：
+**仅有 data source、没有 resource 时**（对齐 DEH 配额查询的章节取舍；导语以本 Skill 固定句为准）：
 
 - 导语固定：`本最佳实践涉及以下主要数据源：`（**禁止**写「资源和数据源」）
 - **不要**输出空的 `### 资源`
@@ -250,9 +250,9 @@ H2 is **always** `## Related Resources/Data Sources`. Do **not** rename it to `#
 - **Omit** empty `### Data Sources`
 - Keep: `### Resources` → `### Resource/Data Source Dependencies`
 
-**When there are only data sources and no resources** (DEH quota-query style):
+**When there are only data sources and no resources** (DEH quota-query style for section choice; use this Skill lead-in, not a shortened live variant):
 
-- Lead-in: `This best practice involves the following main data sources:`（**do not** say “resources and data sources”）
+- Lead-in: `This best practice involves the following main data sources:`（**do not** say “resources and data sources”; do **not** shorten to `main data source`）
 - **Omit** empty `### Resources`
 - Keep: `### Data Sources` → `### Resource/Data Source Dependencies`
 

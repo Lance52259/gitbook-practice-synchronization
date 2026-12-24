@@ -128,7 +128,7 @@ func defaultPRBodyTemplate() string {
 	b.WriteString("| Generator | Skill " + code("{skill_id}") + " + " + code("{ai_provider}") + " |\n\n")
 	b.WriteString("## Motivation\n\n")
 	b.WriteString("A new best practice appeared under B repo `examples/` that is not yet covered in C. ")
-	b.WriteString("The change adds **Chinese and English** practice bodies per C-repo / Skill conventions and updates navigation ")
+	b.WriteString("The change adds **Chinese and English** practice bodies per this Skill and repo templates and updates navigation ")
 	b.WriteString("(`index.md` / `SUMMARY.md`, plus `README.md` when the service is new). ")
 	b.WriteString("English navigation is ordered first by English H1; Chinese follows the same path order.\n\n")
 	b.WriteString("## Changes\n\n{ai_summary}\n\n### Files\n\n{file_list}\n\n")
