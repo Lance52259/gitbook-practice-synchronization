@@ -103,7 +103,7 @@ func OneLinerFromIndexList(indexContent, file string) string {
 }
 
 // ResourceHintsFromPractice extracts short "including …" phrases from a practice body
-// (Related Resources / 相关资源 link labels and common resource-type categories).
+// (Related Resources/Data Sources / 相关资源/数据源 link labels and common resource-type categories).
 func ResourceHintsFromPractice(content string) []string {
 	content = strings.ReplaceAll(content, "\r\n", "\n")
 	section := relatedResourcesSection(content)

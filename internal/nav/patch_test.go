@@ -187,6 +187,111 @@ This section contains the following best practices:
 	}
 }
 
+func TestPatchServiceIndexAcceptsSingularBestPracticeList(t *testing.T) {
+	base := `# Introduction
+
+## Best Practice List
+
+This section contains the following best practices:
+
+* [Deploy Alarm Template](alarm_template.md) - Alarm template.
+* [Deploy Dashboard](dashboard.md) - Dashboard.
+
+## Reference Materials
+`
+	got, err := nav.PatchServiceIndex(base, "resource_group", "Deploy Resource Group", "Resource group", nav.EnUS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(got, "## Best Practice") != 1 {
+		t.Fatalf("must keep the existing singular heading and not append a second list:\n%s", got)
+	}
+	if !strings.Contains(got, "## Best Practice List") {
+		t.Fatalf("existing heading rewritten:\n%s", got)
+	}
+	if !strings.Contains(got, "(resource_group.md)") {
+		t.Fatalf("missing inserted practice:\n%s", got)
+	}
+	files := nav.PracticeFilesFromIndex(got, nav.EnUS)
+	if len(files) != 3 {
+		t.Fatalf("PracticeFilesFromIndex=%v", files)
+	}
+}
+
+func TestPatchServiceIndexPreservesH3Groups(t *testing.T) {
+	base := `# Introduction
+
+## Best Practices List
+
+This section contains the following best practices:
+
+### Kafka Best Practices
+
+* [Deploy Kafka Instance Configuration](kafka/instance_configuration.md) - Kafka config.
+* [Deploy Kafka Topic Message Produce](kafka/topic_message_produce.md) - Kafka topic.
+
+### RocketMQ Best Practices
+
+* [Deploy RocketMQ Basic Instance](rocketmq/basic_instance.md) - RocketMQ.
+
+## Reference Materials
+`
+	got, err := nav.PatchServiceIndex(base, "kafka/replicate_instance_data", "Deploy Kafka Instance Data Replication", "Kafka replication", nav.EnUS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "### Kafka Best Practices") || !strings.Contains(got, "### RocketMQ Best Practices") {
+		t.Fatalf("H3 grouping lost:\n%s", got)
+	}
+	kafkaH3 := strings.Index(got, "### Kafka Best Practices")
+	kafkaNew := strings.Index(got, "(kafka/replicate_instance_data.md)")
+	rocketH3 := strings.Index(got, "### RocketMQ Best Practices")
+	rocket := strings.Index(got, "(rocketmq/basic_instance.md)")
+	if kafkaH3 < 0 || kafkaNew < 0 || rocketH3 < 0 || rocket < 0 || !(kafkaH3 < kafkaNew && kafkaNew < rocketH3 && rocketH3 < rocket) {
+		t.Fatalf("new Kafka practice should stay inside the Kafka group:\n%s", got)
+	}
+}
+
+func TestPatchServiceIndexFollowOrderPreservesH3Groups(t *testing.T) {
+	enOrder := []string{
+		"kafka/instance_configuration.md",
+		"kafka/replicate_instance_data.md",
+		"kafka/topic_message_produce.md",
+		"rocketmq/basic_instance.md",
+	}
+	zhBase := `# 简介
+
+## 最佳实践列表
+
+本章节包含以下最佳实践：
+
+### Kafka最佳实践
+
+* [部署Kafka实例配置](kafka/instance_configuration.md) - Kafka配置。
+* [部署Kafka主题消息生产](kafka/topic_message_produce.md) - Kafka主题。
+
+### RocketMQ最佳实践
+
+* [部署RocketMQ基础实例](rocketmq/basic_instance.md) - RocketMQ。
+
+## 参考资料
+`
+	got, err := nav.PatchServiceIndexFollowOrder(zhBase, "kafka/replicate_instance_data", "部署Kafka实例数据复制", "Kafka复制", nav.ZhCN, enOrder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "### Kafka最佳实践") || !strings.Contains(got, "### RocketMQ最佳实践") {
+		t.Fatalf("ZH H3 grouping lost:\n%s", got)
+	}
+	cfg := strings.Index(got, "(kafka/instance_configuration.md)")
+	repl := strings.Index(got, "(kafka/replicate_instance_data.md)")
+	topic := strings.Index(got, "(kafka/topic_message_produce.md)")
+	rocketH3 := strings.Index(got, "### RocketMQ最佳实践")
+	if cfg < 0 || repl < 0 || topic < 0 || rocketH3 < 0 || !(cfg < repl && repl < topic && topic < rocketH3) {
+		t.Fatalf("ZH Kafka group must follow EN file order and keep RocketMQ heading:\n%s", got)
+	}
+}
+
 func TestPatchBestPracticesREADME(t *testing.T) {
 	base := `# Center
 

@@ -33,6 +33,7 @@ data.huaweicloud_xxx
 
 在指定工作空间中准备好用于编写当前最佳实践脚本的TF文件（如main.tf），确保其中（也可以是其他同级目录下的TF文件）包含部署资源所需的provider版本声明和华为云鉴权信息。
 配置介绍参考[部署华为云资源前的准备工作](../../introductions/prepare_before_deploy.md)一文中的介绍。
+（服务级实践用 `../../introductions/prepare_before_deploy.md`；含中间目录的实践如 `dms/kafka/`、`workspace/desktop/` 用 `../../../introductions/prepare_before_deploy.md`。）
 
 ### 2. {按脚本顺序说明第一个数据源或资源}
 

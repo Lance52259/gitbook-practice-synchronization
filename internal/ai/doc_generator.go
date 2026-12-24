@@ -345,6 +345,7 @@ func (g *DocGenerator) Generate(ctx context.Context, practice model.Practice, pr
 			continue
 		}
 		files = CanonicalizePracticeBodies(files, doc.Service, doc.Slug)
+		files = CanonicalizePrepareLinks(files, doc.Slug)
 		files, err = nav.ApplyToFiles(files, nav.ApplyOptions{
 			CRepoRoot: cRepoRoot,
 			Service:   doc.Service,
@@ -365,6 +366,20 @@ func (g *DocGenerator) Generate(ctx context.Context, practice model.Practice, pr
 			messages = append(messages,
 				provider.ChatMessage{Role: "assistant", Content: raw},
 				provider.ChatMessage{Role: "user", Content: bilingualRepairHint(doc.Service, doc.Slug)},
+			)
+			continue
+		}
+		if err := ValidatePracticeBodies(files, doc.Service, doc.Slug); err != nil {
+			lastErr = err
+			dump := g.dumpAIFailure(practice.PracticeID, attempt, raw, err)
+			if dump != "" {
+				dumpPaths = append(dumpPaths, dump)
+				fmt.Printf("practice body invalid for %s (attempt %d); dumped %s: %v\n",
+					practice.PracticeID, attempt+1, dump, err)
+			}
+			messages = append(messages,
+				provider.ChatMessage{Role: "assistant", Content: raw},
+				provider.ChatMessage{Role: "user", Content: practiceBodyRepairHint(err)},
 			)
 			continue
 		}
@@ -397,6 +412,15 @@ Reply with ONE JSON object only. files[] MUST include create entries for BOTH:
 - %s
 - %s
 %s Keep HCL excerpts shorter if needed to avoid truncation.`, zh, en, nestNote)
+}
+
+func practiceBodyRepairHint(err error) string {
+	return fmt.Sprintf(`Previous practice bodies violated Skill structure rules: %v
+Reply with ONE JSON object only. Fix both language bodies:
+- ZH H1 starts with 部署; EN H1 starts with Deploy
+- Resource section H2 stays ## 相关资源/数据源 / ## Related Resources/Data Sources
+- Lead-in and ### subsections must match the resources/data sources that actually exist
+- prepare_before_deploy.md relative path must match the practice directory depth`, err)
 }
 
 // CanonicalizePracticeBodies remaps AI-emitted practice bodies onto the canonical

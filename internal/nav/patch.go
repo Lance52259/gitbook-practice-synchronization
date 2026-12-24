@@ -301,10 +301,7 @@ func patchServiceIndex(content, practiceSlug, practiceTitle, oneLiner string, lo
 	}
 	oneLiner = strings.TrimRight(strings.TrimSpace(oneLiner), "。.") + end
 
-	heading := loc.IndexListHeading
-	if heading == "" {
-		heading = "## Best Practices List"
-	}
+	heading := canonicalIndexListHeading(loc)
 	lead := loc.IndexListLead
 
 	content = strings.ReplaceAll(content, "\r\n", "\n")
@@ -323,14 +320,7 @@ func patchServiceIndex(content, practiceSlug, practiceTitle, oneLiner string, lo
 		lines = lines[:len(lines)-1]
 	}
 
-	listStart := -1
-	wantHeading := strings.TrimSpace(heading)
-	for i, line := range lines {
-		if strings.TrimSpace(line) == wantHeading {
-			listStart = i
-			break
-		}
-	}
+	listStart := findIndexListHeading(lines, loc)
 	if listStart < 0 {
 		extra := []string{"", heading, ""}
 		if lead != "" {
@@ -341,20 +331,12 @@ func patchServiceIndex(content, practiceSlug, practiceTitle, oneLiner string, lo
 		return ensureTrailingNewline(strings.Join(lines, "\n")), nil
 	}
 
-	listEnd := len(lines)
-	for i := listStart + 1; i < len(lines); i++ {
-		if strings.HasPrefix(strings.TrimSpace(lines[i]), "## ") {
-			listEnd = i
-			break
-		}
+	listEnd := indexListEnd(lines, listStart)
+	if indexSectionHasH3(lines, listStart, listEnd) {
+		return patchGroupedServiceIndex(lines, listStart, listEnd, practiceSlug, practiceTitle, item, link, orderedFiles)
 	}
 
-	type entry struct {
-		file  string
-		title string
-		line  string
-	}
-	var entries []entry
+	var entries []indexEntry
 	firstItem, lastItem := -1, -1
 	for i := listStart + 1; i < listEnd; i++ {
 		m := indexListRe.FindStringSubmatch(lines[i])
@@ -365,31 +347,11 @@ func patchServiceIndex(content, practiceSlug, practiceTitle, oneLiner string, lo
 			firstItem = i
 		}
 		lastItem = i
-		entries = append(entries, entry{file: m[2], title: m[1], line: lines[i]})
+		entries = append(entries, indexEntry{file: m[2], title: m[1], line: lines[i]})
 	}
 
-	entries = append(entries, entry{file: link, title: practiceTitle, line: item})
-	if len(orderedFiles) > 0 {
-		rank := map[string]int{}
-		for i, f := range orderedFiles {
-			rank[f] = i
-		}
-		sort.SliceStable(entries, func(i, j int) bool {
-			ri, okI := rank[entries[i].file]
-			rj, okJ := rank[entries[j].file]
-			if okI && okJ {
-				return ri < rj
-			}
-			if okI != okJ {
-				return okI
-			}
-			return strings.ToLower(entries[i].title) < strings.ToLower(entries[j].title)
-		})
-	} else {
-		sort.SliceStable(entries, func(i, j int) bool {
-			return strings.ToLower(entries[i].title) < strings.ToLower(entries[j].title)
-		})
-	}
+	entries = append(entries, indexEntry{file: link, title: practiceTitle, line: item})
+	sortIndexEntries(entries, orderedFiles)
 
 	newLines := make([]string, 0, len(entries))
 	for _, e := range entries {
@@ -412,22 +374,190 @@ func patchServiceIndex(content, practiceSlug, practiceTitle, oneLiner string, lo
 	return ensureTrailingNewline(strings.Join(out, "\n")), nil
 }
 
+type indexEntry struct {
+	file  string
+	title string
+	line  string
+}
+
+type indexGroup struct {
+	header  []string
+	items   []indexEntry
+	trailer []string
+}
+
+func canonicalIndexListHeading(loc LocaleStrings) string {
+	heading := strings.TrimSpace(loc.IndexListHeading)
+	if heading == "" {
+		return "## Best Practices List"
+	}
+	return heading
+}
+
+func indexListHeadingCandidates(loc LocaleStrings) []string {
+	canonical := canonicalIndexListHeading(loc)
+	out := []string{canonical}
+	if canonical == "## Best Practices List" {
+		out = append(out, "## Best Practice List")
+	}
+	return out
+}
+
+func findIndexListHeading(lines []string, loc LocaleStrings) int {
+	cands := indexListHeadingCandidates(loc)
+	for i, line := range lines {
+		trim := strings.TrimSpace(line)
+		for _, cand := range cands {
+			if trim == cand {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
+func indexListEnd(lines []string, listStart int) int {
+	for i := listStart + 1; i < len(lines); i++ {
+		if strings.HasPrefix(strings.TrimSpace(lines[i]), "## ") {
+			return i
+		}
+	}
+	return len(lines)
+}
+
+func indexSectionHasH3(lines []string, listStart, listEnd int) bool {
+	for i := listStart + 1; i < listEnd; i++ {
+		if strings.HasPrefix(strings.TrimSpace(lines[i]), "### ") {
+			return true
+		}
+	}
+	return false
+}
+
+func sortIndexEntries(entries []indexEntry, orderedFiles []string) {
+	if len(orderedFiles) > 0 {
+		rank := map[string]int{}
+		for i, f := range orderedFiles {
+			rank[f] = i
+		}
+		sort.SliceStable(entries, func(i, j int) bool {
+			ri, okI := rank[entries[i].file]
+			rj, okJ := rank[entries[j].file]
+			if okI && okJ {
+				return ri < rj
+			}
+			if okI != okJ {
+				return okI
+			}
+			return strings.ToLower(entries[i].title) < strings.ToLower(entries[j].title)
+		})
+		return
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		return strings.ToLower(entries[i].title) < strings.ToLower(entries[j].title)
+	})
+}
+
+func patchGroupedServiceIndex(lines []string, listStart, listEnd int, practiceSlug, practiceTitle, item, link string, orderedFiles []string) (string, error) {
+	groups := parseIndexGroups(lines, listStart, listEnd)
+	target := chooseIndexGroup(groups, practiceSlug)
+	groups[target].items = append(groups[target].items, indexEntry{file: link, title: practiceTitle, line: item})
+	sortIndexEntries(groups[target].items, orderedFiles)
+
+	out := make([]string, 0, len(lines)+1)
+	out = append(out, lines[:listStart+1]...)
+	for _, g := range groups {
+		out = append(out, g.header...)
+		for _, e := range g.items {
+			out = append(out, e.line)
+		}
+		out = append(out, g.trailer...)
+	}
+	out = append(out, lines[listEnd:]...)
+	return ensureTrailingNewline(strings.Join(out, "\n")), nil
+}
+
+func parseIndexGroups(lines []string, listStart, listEnd int) []indexGroup {
+	groups := []indexGroup{{}}
+	for i := listStart + 1; i < listEnd; i++ {
+		trim := strings.TrimSpace(lines[i])
+		if strings.HasPrefix(trim, "### ") {
+			cur := groups[len(groups)-1]
+			if len(cur.header) > 0 || len(cur.items) > 0 || len(cur.trailer) > 0 {
+				groups = append(groups, indexGroup{})
+			}
+			groups[len(groups)-1].header = append(groups[len(groups)-1].header, lines[i])
+			continue
+		}
+		if m := indexListRe.FindStringSubmatch(lines[i]); m != nil {
+			groups[len(groups)-1].items = append(groups[len(groups)-1].items, indexEntry{file: m[2], title: m[1], line: lines[i]})
+			continue
+		}
+		if len(groups[len(groups)-1].items) == 0 {
+			groups[len(groups)-1].header = append(groups[len(groups)-1].header, lines[i])
+			continue
+		}
+		groups[len(groups)-1].trailer = append(groups[len(groups)-1].trailer, lines[i])
+	}
+	return groups
+}
+
+func chooseIndexGroup(groups []indexGroup, practiceSlug string) int {
+	if len(groups) == 0 {
+		return 0
+	}
+	key := nestedSlugKey(practiceSlug)
+	if key != "" {
+		for i, g := range groups {
+			if strings.Contains(strings.ToLower(strings.Join(g.header, " ")), key) {
+				return i
+			}
+		}
+		for i, g := range groups {
+			for _, item := range g.items {
+				if strings.HasPrefix(strings.ToLower(item.file), key+"/") {
+					return i
+				}
+			}
+		}
+	} else {
+		best, bestCount := -1, 0
+		for i, g := range groups {
+			n := 0
+			for _, item := range g.items {
+				if !strings.Contains(item.file, "/") {
+					n++
+				}
+			}
+			if n > bestCount {
+				best, bestCount = i, n
+			}
+		}
+		if best >= 0 {
+			return best
+		}
+	}
+	for i := len(groups) - 1; i >= 0; i-- {
+		if len(groups[i].items) > 0 || len(groups[i].header) > 0 {
+			return i
+		}
+	}
+	return len(groups) - 1
+}
+
+func nestedSlugKey(practiceSlug string) string {
+	practiceSlug = strings.TrimSuffix(strings.TrimSpace(practiceSlug), ".md")
+	if i := strings.Index(practiceSlug, "/"); i > 0 {
+		return strings.ToLower(practiceSlug[:i])
+	}
+	return ""
+}
+
 // PracticeFilesFromIndex returns practice filenames from a service index list, in listed order.
 func PracticeFilesFromIndex(content string, loc LocaleStrings) []string {
 	content = strings.ReplaceAll(content, "\r\n", "\n")
 	lines := strings.Split(content, "\n")
-	heading := loc.IndexListHeading
-	if heading == "" {
-		heading = "## Best Practices List"
-	}
-	listStart := -1
-	want := strings.TrimSpace(heading)
-	for i, line := range lines {
-		if strings.TrimSpace(line) == want {
-			listStart = i
-			break
-		}
-	}
+	listStart := findIndexListHeading(lines, loc)
 	if listStart < 0 {
 		return nil
 	}

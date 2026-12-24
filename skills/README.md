@@ -4,7 +4,7 @@
 
 | Skill ID | 说明 |
 |----------|------|
-| `best-practice-doc` | 默认：对接 C 仓（`$C_REPO`，如 [chnsz/hcbp-demo](https://github.com/chnsz/hcbp-demo)）中文最佳实践文档体系 |
+| `best-practice-doc` | 默认：对接 C 仓（`$C_REPO`，如 [chnsz/hcbp-demo](https://github.com/chnsz/hcbp-demo)）中英双语最佳实践文档体系 |
 
 通过环境变量 `SKILL_ID` 或配置 `skill.id` 选择。
 

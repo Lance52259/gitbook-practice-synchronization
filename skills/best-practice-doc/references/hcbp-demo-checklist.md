@@ -32,6 +32,9 @@
 - 英文源码参考链接锚文本：`Best Practice Source Code Reference For {ServiceName} {PracticeObject}`（如 `… For AAD Black/White Lists`；**不要**带 `Deploy`；勿颠倒语序）
 - 中文源码参考链接锚文本：`{服务名}{场景}最佳实践源码参考`（「最佳实践」字样只出现在源码锚文本，不出现在正文 H1）
 - 正文 H1 / index 列表：中文 `部署…`、英文 `Deploy …`；禁止 `AAD黑白名单最佳实践` / `AAD Black/White Lists`，且H1禁止重复出现服务名称（冗余表述）
+- 准备工作链接：服务级实践用 `../../introductions/prepare_before_deploy.md`；嵌套实践（如 `dms/kafka/`、`workspace/desktop/`）用 `../../../introductions/prepare_before_deploy.md`
+- 嵌套实践的 index 链接保留中间目录，如 `kafka/instance_configuration.md`
+- 已有英文分类页若仍是 `## Best Practice List`，在原列表内插入；已有 `###` 分组时保留分组
 - H1/场景须对齐本实践 HCL；`eip-with-shared-bandwidth` ≠ associate（资源内 WHOLE+id vs `eip_bandwidth_associate`）
 - 资源章节 H2 固定为 `## 相关资源/数据源` / `## Related Resources/Data Sources`，禁止改成 `## 相关资源`、`## 相关数据源`、`## Related Resources`、`## Related Data Sources` 或 `## Related Resources and Data Sources`
 - 导语和子标题只写实际存在的部分：同时有资源和数据源时写「资源和数据源」/ `resources and data sources`；只有资源时写「主要资源」/ `main resources` 并省略空 `### 数据源`；只有数据源时写「主要数据源」/ `main data sources` 并省略空 `### 资源`

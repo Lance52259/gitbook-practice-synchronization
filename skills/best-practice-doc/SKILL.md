@@ -1,7 +1,7 @@
 ---
 name: best-practice-doc
 description: 从 B 仓 examples 生成中英双语文档并 PR 到 C 仓（仓库由环境变量 / 配置指定，勿写死）
-version: "0.3.10"
+version: "0.3.11"
 # B/C 具体仓库不在此写死。运行时由必填环境变量 B_REPO / C_REPO（及 .env）注入。
 role_b: source examples repo（B_REPO, B_EXAMPLES_PATH, B_DEFAULT_BRANCH）
 role_c: docs + PR target repo（C_REPO, C_DOCS_ROOT, C_DEFAULT_BRANCH）
@@ -16,7 +16,7 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 
 ## 目标
 
-依据 B 仓实践目录中的 Terraform HCL，按 C 仓模板与导航约定，生成 **中文 + 英文** Markdown 变更，并由 gitbook-practice-synchronization **向 C 仓推送分支并创建 PR**（基于 `C_DEFAULT_BRANCH`，常见为 `master`）。
+依据 B 仓实践目录中的 Terraform HCL，按**本 Skill、本仓库 `templates/` 与导航约定**生成 **中文 + 英文** Markdown 变更，并由 gitbook-practice-synchronization **向 C 仓推送分支并创建 PR**（基于 `C_DEFAULT_BRANCH`，常见为 `master`）。若 C 仓旧模板或风格规则与本 Skill 冲突，以本 Skill 为准。
 
 ---
 
@@ -134,7 +134,7 @@ B/C 的 owner/name、默认分支均以**当前运行配置为准**，本文件�
 
 ## 中文正文结构（步骤 1，固定标题顺序）
 
-对齐 `docs/zh-cn/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md` 与 `templates/best_practice_template.md`。
+对齐 `docs/zh-cn/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md` 与 `templates/best_practice_template.md`。英文正文对齐 `templates/best_practice_template_en.md`。
 
 ### 标题与命名（与现网一致）
 
@@ -183,7 +183,9 @@ H2 **始终**写 `## 相关资源/数据源`，不随是否存在 data source / 
 
 ### 操作步骤硬性要求
 
-1. **脚本准备**（固定文案，含 `prepare_before_deploy.md` 链接）
+1. **脚本准备**（固定文案，含 `prepare_before_deploy.md` 链接）  
+   - 服务级实践（如 `ecs/simple_instance.md`）使用 `../../introductions/prepare_before_deploy.md`  
+   - 含中间目录的实践（如 `dms/kafka/instance_configuration.md`、`workspace/desktop/basic.md`）使用 `../../../introductions/prepare_before_deploy.md`
 2. **按源码顺序**逐步创建 resource/data；**每个步骤的 HCL 块内须内联「本步首次引入」的 `variable` 声明**（对齐 Anti-DDoS/ECS），再写 `resource`/`data`。即使源码把变量放在 `variables.tf`，文档步骤中仍应展开内联（object 类型变量可整段内联一个 `variable "instance_config"`）。
 3. **跨步骤变量去重（生成后自检，必做）**：全文所有操作步骤 HCL 中，同一 `variable "name"` **只允许出现一次**。  
    - 在**第一次**用到该变量的步骤中声明；后续步骤（如黑名单步骤 3、白名单步骤 4 都依赖 `instance_id`）**只引用** `var.xxx`，**禁止再次粘贴**整段 `variable "xxx" { ... }`。  
@@ -212,7 +214,7 @@ H2 **始终**写 `## 相关资源/数据源`，不随是否存在 data source / 
 
 ## 英文正文结构（步骤 2，固定标题顺序）
 
-对齐 `docs/en-us/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md`（与中文镜像）。
+对齐 `docs/en-us/best-practices/anti-ddos/basic.md`、`ecs/simple_instance.md` 与 `templates/best_practice_template_en.md`（与中文镜像）。
 
 ### Title and naming
 
@@ -258,7 +260,9 @@ Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud
 
 ### Operation Steps
 
-1. Script Preparation (with link to `prepare_before_deploy.md`)
+1. Script Preparation (with link to `prepare_before_deploy.md`)  
+   - Service-level practices use `../../introductions/prepare_before_deploy.md`  
+   - Nested practices such as `dms/kafka/instance_configuration.md` or `workspace/desktop/basic.md` use `../../../introductions/prepare_before_deploy.md`
 2. Per-resource steps: **inline `variable` blocks only for variables first introduced in that step**, then `resource`/`data` (same as Anti-DDoS/ECS docs)
 3. **Deduplicate variables across steps (mandatory self-check after drafting):** each `variable "name"` may appear **once** in the whole practice doc. Declare it in the first step that needs it; later steps (e.g. blacklist step 3 and whitelist step 4 both using `instance_id`) must **only reference** `var.xxx` — **do not paste** the `variable` block again. If any name appears more than once, delete the later copies.
 4. Region comment above HCL: if no `region` argument, use  
@@ -293,10 +297,10 @@ Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud
 ---
 ## 分类 index.md 规范（新建服务必遵；对齐 `anti-ddos/index.md`）
 
-> 权威对照：当前 **C 仓**内已有分类页（如 `docs/{zh-cn|en-us}/best-practices/anti-ddos/index.md`）与 C 仓 / 本仓库 `templates/category_index*.md`。  
+> 权威对照：本 Skill、本仓库 `templates/category_index*.md`，以及 C 仓现网分类页样例（如 `docs/{zh-cn|en-us}/best-practices/anti-ddos/index.md`）。若 C 仓旧模板与本 Skill 冲突，以本 Skill 为准。  
 > **禁止**生成曾出现的精简版 index（见文末「错误示例」）。
 
-仅 **服务目录首次出现** 时 `create` 全文；已有服务只 **update**「最佳实践列表 / Best Practices List」中的一条（含链接 + 一句话说明）。
+仅 **服务目录首次出现** 时 `create` 全文；已有服务只 **update**「最佳实践列表 / Best Practices List」中的一条（含链接 + 一句话说明）。已有英文分类页若仍使用 `## Best Practice List`，保持原标题并在该列表内插入，不要另起一段 `## Best Practices List`。已有 `###` 分组时保留分组，把新条目插入匹配的分组。
 
 ### 英文（步骤 3）固定骨架与内容量
 
@@ -315,7 +319,7 @@ Use clear product display names, e.g. `[Advanced Anti-DDoS Instance (huaweicloud
 
 This section contains the following best practices:
 
-* [{Practice title = H1, e.g. Deploy Black/White Lists}]({practice}.md) - {one-sentence description covering main resources/steps}.
+* [{Practice title = H1, e.g. Deploy Black/White Lists}]({practice}.md) - {one-sentence description covering main resources/steps}. Nested practices keep the middle directory in the link, e.g. `kafka/instance_configuration.md`.
 
 ## Reference Materials
 
@@ -350,7 +354,7 @@ This section contains the following best practices:
 
 本章节包含以下最佳实践：
 
-* [{实践中文标题 = H1，如 部署黑白名单}]({practice}.md) - {一句话说明主要资源/步骤}。
+* [{实践中文标题 = H1，如 部署黑白名单}]({practice}.md) - {一句话说明主要资源/步骤}。嵌套实践链接保留中间目录，如 `kafka/instance_configuration.md`。
 
 ## 参考资料
 

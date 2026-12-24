@@ -3,12 +3,17 @@ package ai_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/chnsz/gitbook-practice-synchronization/internal/ai"
 	"github.com/chnsz/gitbook-practice-synchronization/internal/config"
 	"github.com/chnsz/gitbook-practice-synchronization/internal/model"
 )
+
+func stringsReplace(s, old, new string) string {
+	return strings.Replace(s, old, new, 1)
+}
 
 func TestExtractJSON(t *testing.T) {
 	m, err := ai.ExtractJSON(`{"a": 1}`)
@@ -114,6 +119,123 @@ func TestCanonicalizePracticeBodiesNestedKafkaPath(t *testing.T) {
 	}
 	if paths["docs/zh-cn/SUMMARY.md"] == "" {
 		t.Fatal("non-body files must be preserved")
+	}
+}
+
+func TestCanonicalizePrepareLinksNested(t *testing.T) {
+	in := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/dms/kafka/instance_configuration.md", Action: "create", Content: "参考[准备工作](../../introductions/prepare_before_deploy.md)\n"},
+		{Path: "docs/en-us/best-practices/dms/kafka/instance_configuration.md", Action: "create", Content: "See [prep](../../introductions/prepare_before_deploy.md)\n"},
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Action: "create", Content: "参考[准备工作](../../introductions/prepare_before_deploy.md)\n"},
+	}
+	got := ai.CanonicalizePrepareLinks(in, "kafka/instance_configuration")
+	if !contains(got[0].Content, "../../../introductions/prepare_before_deploy.md") {
+		t.Fatalf("nested zh prepare link: %s", got[0].Content)
+	}
+	if !contains(got[1].Content, "../../../introductions/prepare_before_deploy.md") {
+		t.Fatalf("nested en prepare link: %s", got[1].Content)
+	}
+	flat := ai.CanonicalizePrepareLinks(in[2:], "simple_instance")
+	if !contains(flat[0].Content, "../../introductions/prepare_before_deploy.md") {
+		t.Fatalf("service-level prepare link changed: %s", flat[0].Content)
+	}
+}
+
+func TestValidatePracticeBodies(t *testing.T) {
+	okZH := `# 部署基础实例
+
+## 相关资源/数据源
+
+本最佳实践涉及以下主要资源和数据源：
+
+### 数据源
+
+- [可用区](https://example)
+
+### 资源
+
+- [实例](https://example)
+
+## 操作步骤
+
+配置介绍参考[部署华为云资源前的准备工作](../../introductions/prepare_before_deploy.md)一文中的介绍。
+`
+	okEN := `# Deploy Basic Instance
+
+## Related Resources/Data Sources
+
+This best practice involves the following main resources and data sources:
+
+### Data Sources
+
+- [AZ](https://example)
+
+### Resources
+
+- [Instance](https://example)
+
+## Operation Steps
+
+Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introductions/prepare_before_deploy.md) document.
+`
+	files := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okEN},
+	}
+	if err := ai.ValidatePracticeBodies(files, "ecs", "simple_instance"); err != nil {
+		t.Fatal(err)
+	}
+
+	badH2 := files
+	badH2[1].Content = stringsReplace(okEN, "## Related Resources/Data Sources", "## Related Resources and Data Sources")
+	if err := ai.ValidatePracticeBodies(badH2, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected renamed H2 to fail")
+	}
+
+	badLead := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/anti-ddos/basic.md", Content: `# 部署基础防护
+
+## 相关资源/数据源
+
+本最佳实践涉及以下主要资源和数据源：
+
+### 资源
+
+- [EIP](https://example)
+
+## 操作步骤
+
+配置介绍参考[部署华为云资源前的准备工作](../../introductions/prepare_before_deploy.md)一文中的介绍。
+`},
+		{Path: "docs/en-us/best-practices/anti-ddos/basic.md", Content: `# Deploy Basic Protection
+
+## Related Resources/Data Sources
+
+This best practice involves the following main resources:
+
+### Resources
+
+- [EIP](https://example)
+
+## Operation Steps
+
+Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introductions/prepare_before_deploy.md) document.
+`},
+	}
+	if err := ai.ValidatePracticeBodies(badLead, "anti-ddos", "basic"); err == nil {
+		t.Fatal("expected resources-only lead-in mismatch to fail")
+	}
+
+	nested := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/dms/kafka/instance_configuration.md", Content: stringsReplace(okZH, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")},
+		{Path: "docs/en-us/best-practices/dms/kafka/instance_configuration.md", Content: stringsReplace(okEN, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")},
+	}
+	if err := ai.ValidatePracticeBodies(nested, "dms", "kafka/instance_configuration"); err != nil {
+		t.Fatal(err)
+	}
+	nested[0].Content = okZH
+	if err := ai.ValidatePracticeBodies(nested, "dms", "kafka/instance_configuration"); err == nil {
+		t.Fatal("expected nested prepare path depth to fail")
 	}
 }
 

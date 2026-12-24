@@ -33,6 +33,7 @@ data.huaweicloud_xxx
 
 Prepare the TF file (e.g., main.tf) in the specified workspace for writing the current best practice script, ensuring that it (or other TF files in the same directory) contains the provider version declaration and Huawei Cloud authentication information required for deploying resources.
 Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introductions/prepare_before_deploy.md) document for configuration introduction.
+(Service-level practices use `../../introductions/prepare_before_deploy.md`; nested practices such as `dms/kafka/` or `workspace/desktop/` use `../../../introductions/prepare_before_deploy.md`.)
 
 ### 2. {Describe the first data source or resource in script order}
 
