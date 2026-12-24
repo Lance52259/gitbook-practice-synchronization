@@ -29,8 +29,11 @@ A new best practice appeared under B repo `examples/` that is not yet covered in
 
 - [ ] Chinese body: `docs/zh-cn/best-practices/{service}/…`
 - [ ] English body: `docs/en-us/best-practices/{service}/…` (same `{service}/{practice}` as Chinese)
-- [ ] H1 style: ZH `部署…` / EN `Deploy …`; required sections present in both locales
+- [ ] H1 style: ZH `部署…` / EN `Deploy …`; required sections present in both locales, including EN `## Operation Steps`
 - [ ] Resource section H2 stays `相关资源/数据源` / `Related Resources/Data Sources`; lead-in and subsections match actual resources/data sources
+- [ ] Data source display names include the `data.` prefix
+- [ ] Prepare link depth matches the practice directory; tfvars step title includes `（可选）` / `Required … (Optional)`
+- [ ] HCL without `region` uses the full inheritance comment
 - [ ] EN Reference source-link anchor: `Best Practice Source Code Reference For {ServiceName} {PracticeObject}` (service name + object; **no** `Deploy`)
 - [ ] HCL matches source scripts; no real AK/SK/passwords (placeholders are OK)
 - [ ] No duplicate `variable "name"` across operation steps

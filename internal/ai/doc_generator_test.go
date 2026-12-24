@@ -154,7 +154,7 @@ func TestValidatePracticeBodies(t *testing.T) {
 
 ### 数据源
 
-- [可用区](https://example)
+- [可用区（data.huaweicloud_availability_zones）](https://example)
 
 ### 资源
 
@@ -182,7 +182,7 @@ This best practice involves the following main resources and data sources:
 
 ### Data Sources
 
-- [AZ](https://example)
+- [AZ (data.huaweicloud_availability_zones)](https://example)
 
 ### Resources
 
@@ -290,7 +290,7 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 
 ### 数据源
 
-- [配额](https://example)
+- [配额（data.huaweicloud_deh_quotas）](https://example)
 
 ## 操作步骤
 
@@ -314,7 +314,7 @@ This best practice involves the following main data source:
 
 ### Data Sources
 
-- [Quotas](https://example)
+- [Quotas (data.huaweicloud_deh_quotas)](https://example)
 
 ## Operation Steps
 
@@ -364,6 +364,140 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 	}
 	if err := ai.ValidatePracticeBodies(badAnchor, "ecs", "simple_instance"); err == nil {
 		t.Fatal("expected Deploy in English source anchor to fail")
+	}
+
+	missingServiceAnchor := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/deh/query_resource_quota.md", Content: dehZH},
+		{Path: "docs/en-us/best-practices/deh/query_resource_quota.md", Content: stringsReplace(dehEN, "Best Practice Source Code Reference For DEH Query Resource Quota", "Best Practice Source Code Reference For Query Resource Quota")},
+	}
+	if err := ai.ValidatePracticeBodies(missingServiceAnchor, "deh", "query_resource_quota"); err == nil {
+		t.Fatal("expected English source anchor without service name to fail")
+	}
+
+	missingDataPrefix := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: stringsReplace(okZH, "data.huaweicloud_availability_zones", "huaweicloud_availability_zones")},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okEN},
+	}
+	if err := ai.ValidatePracticeBodies(missingDataPrefix, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected data source display name without data. prefix to fail")
+	}
+
+	badScene := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: stringsReplace(okZH, "本最佳实践将介绍如何使用Terraform", "本实践将介绍如何使用Terraform")},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okEN},
+	}
+	if err := ai.ValidatePracticeBodies(badScene, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected Application Scenario lead-in mismatch to fail")
+	}
+
+	badH1Suffix := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: stringsReplace(okZH, "# 部署基础实例", "# 部署基础实例最佳实践")},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okEN},
+	}
+	if err := ai.ValidatePracticeBodies(badH1Suffix, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected Chinese H1 ending with 最佳实践 to fail")
+	}
+
+	shortRegionZH := okZH + "\n```hcl\n# 在指定region下创建实例\nresource \"huaweicloud_compute_instance\" \"test\" {\n  name = var.name\n}\n```\n"
+	shortRegion := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: shortRegionZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okEN},
+	}
+	if err := ai.ValidatePracticeBodies(shortRegion, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected short region comment to fail")
+	}
+}
+
+func TestValidateCreatedCategoryIndexes(t *testing.T) {
+	okZH := `# 简介
+
+## 什么是Anti-DDoS（Anti-DDoS）
+
+Anti-DDoS是华为云提供的分布式拒绝服务攻击防护服务，能够有效防护针对公网IP的DDoS攻击。
+
+Anti-DDoS服务支持多种攻击类型的防护，包括SYN Flood、UDP Flood等常见类型。
+
+## 最佳实践简述
+
+本章节提供了使用Terraform自动化部署和管理华为云Anti-DDoS的最佳实践示例，帮助您了解如何利用Infrastructure as Code（IaC）的方式高效地管理云上的Anti-DDoS防护资源。
+
+通过本章节的最佳实践，您可以学习到主要的Anti-DDoS防护资源的部署流程，这些最佳实践将帮助您快速上手Anti-DDoS的自动化部署，并为后续的Anti-DDoS管理和运维工作奠定坚实基础。
+
+## 最佳实践列表
+
+本章节包含以下最佳实践：
+
+* [部署基础防护](basic.md) - 介绍如何使用Terraform自动化部署基础防护，包括弹性公网IP和防护配置。
+
+## 参考资料
+
+- [华为云Anti-DDoS产品文档](https://support.huaweicloud.com/antiddos/index.html)
+- [Terraform官方文档](https://www.terraform.io/docs/index.html)
+`
+	okEN := `# Introduction
+
+## What is Anti-DDoS
+
+Anti-DDoS is a distributed denial-of-service attack protection service provided by Huawei Cloud.
+
+Anti-DDoS supports protection against multiple attack types, including SYN Flood and UDP Flood.
+
+## Best Practices Overview
+
+This section provides best practice examples for using Terraform to automatically deploy and manage Huawei Cloud Anti-DDoS, helping you understand how to efficiently manage cloud Anti-DDoS protection resources using Infrastructure as Code (IaC).
+
+Through the best practices in this section, you can learn the main deployment processes for Anti-DDoS protection resources. These best practices will help you quickly get started with automated Anti-DDoS deployment and lay a solid foundation for subsequent Anti-DDoS management and operation work.
+
+## Best Practices List
+
+This section contains the following best practices:
+
+* [Deploy Basic Protection](basic.md) - Introduces how to use Terraform to automatically deploy Anti-DDoS Basic Protection, including Elastic IP and protection configuration.
+
+## Reference Materials
+
+- [Huawei Cloud Anti-DDoS Product Documentation](https://support.huaweicloud.com/antiddos/index.html)
+- [Terraform Official Documentation](https://www.terraform.io/docs/index.html)
+`
+	ok := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/anti-ddos/index.md", Action: "create", Content: okZH},
+		{Path: "docs/en-us/best-practices/anti-ddos/index.md", Action: "create", Content: okEN},
+	}
+	if err := ai.ValidateCreatedCategoryIndexes(ok); err != nil {
+		t.Fatal(err)
+	}
+
+	updated := []model.DocFileChange{
+		{Path: "docs/en-us/best-practices/ces/index.md", Action: "update", Content: "# Introduction\n"},
+	}
+	if err := ai.ValidateCreatedCategoryIndexes(updated); err != nil {
+		t.Fatalf("updated indexes should skip create-time checks: %v", err)
+	}
+
+	thin := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/aad/index.md", Action: "create", Content: okZH},
+		{Path: "docs/en-us/best-practices/aad/index.md", Action: "create", Content: `# Introduction
+
+## What is Advanced Anti-DDoS (AAD)
+
+Advanced Anti-DDoS (AAD) is a professional DDoS protection service.
+
+## Best Practices Overview
+
+This section provides best practices for deploying AAD instances using Terraform.
+
+## Best Practices List
+
+- [Deploy AAD Black and White Lists](black_white_lists.md)
+
+## Reference Materials
+
+- [Huawei Cloud AAD Product Documentation](https://support.huaweicloud.com/aad/index.html)
+- [Huawei Cloud Provider Documentation](https://registry.terraform.io/providers/huaweicloud/huaweicloud/latest/docs)
+`},
+	}
+	if err := ai.ValidateCreatedCategoryIndexes(thin); err == nil {
+		t.Fatal("expected thin English index create to fail")
 	}
 }
 

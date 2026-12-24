@@ -383,6 +383,20 @@ func (g *DocGenerator) Generate(ctx context.Context, practice model.Practice, pr
 			)
 			continue
 		}
+		if err := ValidateCreatedCategoryIndexes(files); err != nil {
+			lastErr = err
+			dump := g.dumpAIFailure(practice.PracticeID, attempt, raw, err)
+			if dump != "" {
+				dumpPaths = append(dumpPaths, dump)
+				fmt.Printf("category index invalid for %s (attempt %d); dumped %s: %v\n",
+					practice.PracticeID, attempt+1, dump, err)
+			}
+			messages = append(messages,
+				provider.ChatMessage{Role: "assistant", Content: raw},
+				provider.ChatMessage{Role: "user", Content: practiceBodyRepairHint(err)},
+			)
+			continue
+		}
 		summary, _ := data["summary"].(string)
 		return &model.GenerateResult{
 			PracticeID:  practice.PracticeID,
@@ -424,6 +438,10 @@ Reply with ONE JSON object only. Fix both language bodies:
 - tfvars step title must include （可选） / Required … (Optional)
 - Each variable name may be declared only once
 - Source anchors: ZH 最佳实践源码参考; EN Best Practice Source Code Reference For {ServiceName} {PracticeObject} without Deploy
+- Data source display names must include the data. prefix
+- Application Scenario lead-in: ZH 本最佳实践将介绍如何使用Terraform; EN This best practice will introduce how to use Terraform
+- HCL without region must use the full region inheritance comment
+- New-service index.md must follow the category index Skill rules
 - prepare_before_deploy.md relative path must match the practice directory depth`, err)
 }
 

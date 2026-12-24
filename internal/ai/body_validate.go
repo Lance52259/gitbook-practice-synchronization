@@ -10,8 +10,13 @@ import (
 )
 
 var (
-	prepareLinkRe  = regexp.MustCompile(`\((?:\.\./)+introductions/prepare_before_deploy\.md\)`)
-	variableDeclRe = regexp.MustCompile(`variable\s+"([^"]+)"`)
+	prepareLinkRe     = regexp.MustCompile(`\((?:\.\./)+introductions/prepare_before_deploy\.md\)`)
+	variableDeclRe    = regexp.MustCompile(`variable\s+"([^"]+)"`)
+	hclBlockRe        = regexp.MustCompile("(?s)```hcl\\n(.*?)```")
+	hclRegionArgRe    = regexp.MustCompile(`(?m)^\s*region\s*=`)
+	hclResourceDataRe = regexp.MustCompile(`(?m)^\s*(resource|data)\s+"`)
+	mdLinkTextRe      = regexp.MustCompile(`\[([^\]]+)\]\([^)]+\)`)
+	dataSourceTypeRe  = regexp.MustCompile(`(?i)(?:data\.)?huaweicloud_[a-z0-9_]+`)
 )
 
 // PrepareRelPath returns the relative link from a practice body to prepare_before_deploy.md.
@@ -89,8 +94,14 @@ func validateOnePracticeBody(content string, chinese bool, slug string) error {
 		if !strings.HasPrefix(h1, "部署") {
 			return fmt.Errorf("H1 must start with 部署, got %q", h1)
 		}
+		if strings.HasSuffix(h1, "最佳实践") {
+			return fmt.Errorf("H1 must not end with 最佳实践, got %q", h1)
+		}
 	} else if !strings.HasPrefix(h1, "Deploy") {
 		return fmt.Errorf("H1 must start with Deploy, got %q", h1)
+	}
+	if err := validateScenarioLeadIn(content, chinese); err != nil {
+		return err
 	}
 
 	wantH2 := "## Related Resources/Data Sources"
@@ -138,7 +149,13 @@ func validateOnePracticeBody(content string, chinese bool, slug string) error {
 	if err := validateUniqueVariables(content); err != nil {
 		return err
 	}
-	return validateSourceAnchor(content, chinese)
+	if err := validateDataSourcePrefixes(section, chinese); err != nil {
+		return err
+	}
+	if err := validateRegionComments(content, chinese); err != nil {
+		return err
+	}
+	return validateSourceAnchor(content, chinese, h1)
 }
 
 func validateLeadIn(section string, chinese, hasRes, hasDS bool) error {
@@ -271,10 +288,14 @@ func validateUniqueVariables(content string) error {
 	return nil
 }
 
-func validateSourceAnchor(content string, chinese bool) error {
+func validateSourceAnchor(content string, chinese bool, h1 string) error {
 	if chinese {
 		if !strings.Contains(content, "最佳实践源码参考") {
 			return fmt.Errorf("Chinese source anchor must contain 最佳实践源码参考")
+		}
+		object := strings.TrimSpace(strings.TrimPrefix(h1, "部署"))
+		if object != "" && strings.Contains(content, "["+object+"最佳实践源码参考]") {
+			return fmt.Errorf("Chinese source anchor must include the service name")
 		}
 		return nil
 	}
@@ -284,5 +305,258 @@ func validateSourceAnchor(content string, chinese bool) error {
 	if !strings.Contains(content, "Best Practice Source Code Reference For ") {
 		return fmt.Errorf("English source anchor must be Best Practice Source Code Reference For {ServiceName} {PracticeObject}")
 	}
+	object := strings.TrimSpace(strings.TrimPrefix(h1, "Deploy "))
+	if object == "" {
+		object = strings.TrimSpace(strings.TrimPrefix(h1, "Deploy"))
+	}
+	for _, m := range mdLinkTextRe.FindAllStringSubmatch(content, -1) {
+		text := strings.TrimSpace(m[1])
+		const prefix = "Best Practice Source Code Reference For "
+		if !strings.HasPrefix(text, prefix) {
+			continue
+		}
+		rest := strings.TrimSpace(strings.TrimPrefix(text, prefix))
+		if object != "" && strings.EqualFold(rest, object) {
+			return fmt.Errorf("English source anchor must include the service name")
+		}
+	}
 	return nil
+}
+
+func validateScenarioLeadIn(content string, chinese bool) error {
+	if chinese {
+		if !strings.Contains(content, "本最佳实践将介绍如何使用Terraform") {
+			return fmt.Errorf("Application Scenario must start the practice paragraph with 本最佳实践将介绍如何使用Terraform")
+		}
+		return nil
+	}
+	if !strings.Contains(content, "This best practice will introduce how to use Terraform") {
+		return fmt.Errorf("Application Scenario must start the practice paragraph with This best practice will introduce how to use Terraform")
+	}
+	return nil
+}
+
+func validateDataSourcePrefixes(section string, chinese bool) error {
+	heading := "### Data Sources"
+	if chinese {
+		heading = "### 数据源"
+	}
+	block, ok := markdownSubSection(section, heading)
+	if !ok {
+		return nil
+	}
+	for _, line := range strings.Split(block, "\n") {
+		trim := strings.TrimSpace(line)
+		if !strings.HasPrefix(trim, "- [") && !strings.HasPrefix(trim, "* [") {
+			continue
+		}
+		for _, m := range mdLinkTextRe.FindAllStringSubmatch(trim, -1) {
+			label := m[1]
+			if !dataSourceTypeRe.MatchString(label) {
+				continue
+			}
+			if !strings.Contains(strings.ToLower(label), "data.huaweicloud_") {
+				return fmt.Errorf("data source display name must include data. prefix, got %q", label)
+			}
+		}
+	}
+	return nil
+}
+
+func validateRegionComments(content string, chinese bool) error {
+	needsFull := false
+	for _, m := range hclBlockRe.FindAllStringSubmatch(content, -1) {
+		block := m[1]
+		if !hclResourceDataRe.MatchString(block) {
+			continue
+		}
+		if !hclRegionArgRe.MatchString(block) {
+			needsFull = true
+			break
+		}
+	}
+	if !needsFull {
+		return nil
+	}
+	if chinese {
+		if !strings.Contains(content, "region参数缺省时默认继承当前provider块中所指定的region") {
+			return fmt.Errorf("HCL without region must use the full region inheritance comment")
+		}
+		return nil
+	}
+	if !strings.Contains(content, "inherits the region specified in the current provider block") {
+		return fmt.Errorf("HCL without region must use the full region inheritance comment")
+	}
+	return nil
+}
+
+func markdownSubSection(section, heading string) (string, bool) {
+	lines := strings.Split(section, "\n")
+	start := -1
+	for i, line := range lines {
+		if strings.TrimSpace(line) == heading {
+			start = i + 1
+			break
+		}
+	}
+	if start < 0 {
+		return "", false
+	}
+	end := len(lines)
+	for i := start; i < len(lines); i++ {
+		trim := strings.TrimSpace(lines[i])
+		if strings.HasPrefix(trim, "## ") || strings.HasPrefix(trim, "### ") {
+			end = i
+			break
+		}
+	}
+	return strings.Join(lines[start:end], "\n"), true
+}
+
+// ValidateCreatedCategoryIndexes checks newly created bilingual category pages.
+// Updated live indexes are left unchanged, including Best Practice List aliases.
+func ValidateCreatedCategoryIndexes(files []model.DocFileChange) error {
+	for _, f := range files {
+		path := filepath.ToSlash(f.Path)
+		if filepath.Base(path) != "index.md" || !strings.Contains(path, "/best-practices/") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(f.Action), "create") {
+			continue
+		}
+		chinese := strings.Contains(path, "/zh-cn/")
+		if err := validateOneCategoryIndex(f.Content, chinese); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+	}
+	return nil
+}
+
+func validateOneCategoryIndex(content string, chinese bool) error {
+	content = strings.ReplaceAll(content, "\r\n", "\n")
+	if chinese {
+		if err := requireHeading(content, "# 简介"); err != nil {
+			return err
+		}
+		if err := requireSectionParagraphs(content, "## 什么是", 2); err != nil {
+			return err
+		}
+		if err := requireExactSectionParagraphs(content, "## 最佳实践简述", 2); err != nil {
+			return err
+		}
+		if !strings.Contains(content, "本章节包含以下最佳实践：") {
+			return fmt.Errorf("missing index list lead-in 本章节包含以下最佳实践：")
+		}
+		if err := requireIndexListItems(content); err != nil {
+			return err
+		}
+		if !strings.Contains(content, "Terraform官方文档") {
+			return fmt.Errorf("index reference materials must include Terraform官方文档")
+		}
+		if strings.Contains(content, "华为云Provider文档") {
+			return fmt.Errorf("index must not use Provider documentation as a reference")
+		}
+		return nil
+	}
+	if err := requireHeading(content, "# Introduction"); err != nil {
+		return err
+	}
+	if err := requireSectionParagraphs(content, "## What is", 2); err != nil {
+		return err
+	}
+	if err := requireExactSectionParagraphs(content, "## Best Practices Overview", 2); err != nil {
+		return err
+	}
+	if !sectionHasHeading(content, "## Best Practices List") && !sectionHasHeading(content, "## Best Practice List") {
+		return fmt.Errorf("missing required H2 ## Best Practices List")
+	}
+	if !strings.Contains(content, "This section contains the following best practices:") {
+		return fmt.Errorf("missing index list lead-in This section contains the following best practices:")
+	}
+	if err := requireIndexListItems(content); err != nil {
+		return err
+	}
+	if !strings.Contains(content, "Terraform Official Documentation") {
+		return fmt.Errorf("index reference materials must include Terraform Official Documentation")
+	}
+	if strings.Contains(content, "Huawei Cloud Provider Documentation") {
+		return fmt.Errorf("index must not use Provider documentation as a reference")
+	}
+	return nil
+}
+
+func requireHeading(content, heading string) error {
+	for _, line := range strings.Split(content, "\n") {
+		if strings.TrimSpace(line) == heading {
+			return nil
+		}
+	}
+	return fmt.Errorf("missing required heading %s", heading)
+}
+
+func requireSectionParagraphs(content, headingPrefix string, min int) error {
+	section, heading, ok := markdownSectionByPrefix(content, headingPrefix)
+	if !ok {
+		return fmt.Errorf("missing required H2 starting with %s", headingPrefix)
+	}
+	if n := countParagraphs(section); n < min {
+		return fmt.Errorf("%s must contain at least %d paragraphs, got %d", heading, min, n)
+	}
+	return nil
+}
+
+func requireExactSectionParagraphs(content, heading string, min int) error {
+	section, ok := markdownSection(content, heading)
+	if !ok {
+		return fmt.Errorf("missing required H2 %s", heading)
+	}
+	if n := countParagraphs(section); n < min {
+		return fmt.Errorf("%s must contain at least %d paragraphs, got %d", heading, min, n)
+	}
+	return nil
+}
+
+func markdownSectionByPrefix(content, headingPrefix string) (string, string, bool) {
+	lines := strings.Split(content, "\n")
+	start := -1
+	heading := ""
+	for i, line := range lines {
+		trim := strings.TrimSpace(line)
+		if strings.HasPrefix(trim, headingPrefix) {
+			start = i + 1
+			heading = trim
+			break
+		}
+	}
+	if start < 0 {
+		return "", "", false
+	}
+	end := len(lines)
+	for i := start; i < len(lines); i++ {
+		if strings.HasPrefix(strings.TrimSpace(lines[i]), "## ") {
+			end = i
+			break
+		}
+	}
+	return strings.Join(lines[start:end], "\n"), heading, true
+}
+
+func countParagraphs(section string) int {
+	n := 0
+	for _, part := range strings.Split(section, "\n\n") {
+		if strings.TrimSpace(part) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func requireIndexListItems(content string) error {
+	for _, line := range strings.Split(content, "\n") {
+		trim := strings.TrimSpace(line)
+		if strings.HasPrefix(trim, "* [") && strings.Contains(trim, "](") && strings.Contains(trim, ".md)") && strings.Contains(trim, " - ") {
+			return nil
+		}
+	}
+	return fmt.Errorf("index list items must use '* [H1](file.md) - description'")
 }

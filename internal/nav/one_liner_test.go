@@ -70,6 +70,45 @@ func TestResourceHintsFromPractice(t *testing.T) {
 	}
 }
 
+func TestResourceHintsStripDataSourcePrefix(t *testing.T) {
+	en := `# Deploy Basic Instance
+
+## Related Resources/Data Sources
+
+### Data Sources
+
+- [Availability Zones Query Data Source (data.huaweicloud_availability_zones)](https://example.com)
+
+### Resources
+
+- [VPC Resource (huaweicloud_vpc)](https://example.com)
+`
+	enHints := nav.ResourceHintsFromPractice(en)
+	joined := strings.Join(enHints, "|")
+	if strings.Contains(joined, "data.") || strings.Contains(joined, "huaweicloud_") {
+		t.Fatalf("EN hints must strip data-source type suffixes, got %v", enHints)
+	}
+	if !strings.Contains(joined, "Availability Zones Query Data Source") {
+		t.Fatalf("EN hints=%v", enHints)
+	}
+	if !strings.Contains(joined, "VPC creation") {
+		t.Fatalf("EN hints should keep VPC category, got %v", enHints)
+	}
+
+	zh := `# 部署基础实例
+
+## 相关资源/数据源
+
+### 数据源
+
+- [可用区列表查询数据源（data.huaweicloud_availability_zones）](https://example.com)
+`
+	zhHints := nav.ResourceHintsFromPractice(zh)
+	if len(zhHints) != 1 || zhHints[0] != "可用区列表查询数据源" {
+		t.Fatalf("ZH hints=%v", zhHints)
+	}
+}
+
 func TestResourceHintsStripChineseResourceType(t *testing.T) {
 	body := `# 部署Redis自定义模板
 

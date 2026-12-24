@@ -15,6 +15,7 @@
 ### 数据源
 
 - [{释义}（data.huaweicloud_xxx）](https://registry.terraform.io/providers/huaweicloud/huaweicloud/latest/docs/data-sources/xxx)
+（数据源显示名必须带 `data.` 前缀。）
 
 ### 资源
 
