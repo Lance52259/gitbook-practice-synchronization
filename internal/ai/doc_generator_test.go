@@ -266,14 +266,18 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 		t.Fatal("expected resources-only lead-in mismatch to fail")
 	}
 
+	nestedZH := stringsReplace(okZH, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")
+	nestedZH = stringsReplace(nestedZH, "ECS基础实例最佳实践源码参考", "DMS Kafka实例配置最佳实践源码参考")
+	nestedEN := stringsReplace(okEN, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")
+	nestedEN = stringsReplace(nestedEN, "Best Practice Source Code Reference For ECS Basic Instance", "Best Practice Source Code Reference For DMS Kafka Instance Configuration")
 	nested := []model.DocFileChange{
-		{Path: "docs/zh-cn/best-practices/dms/kafka/instance_configuration.md", Content: stringsReplace(okZH, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")},
-		{Path: "docs/en-us/best-practices/dms/kafka/instance_configuration.md", Content: stringsReplace(okEN, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")},
+		{Path: "docs/zh-cn/best-practices/dms/kafka/instance_configuration.md", Content: nestedZH},
+		{Path: "docs/en-us/best-practices/dms/kafka/instance_configuration.md", Content: nestedEN},
 	}
 	if err := ai.ValidatePracticeBodies(nested, "dms", "kafka/instance_configuration"); err != nil {
 		t.Fatal(err)
 	}
-	nested[0].Content = okZH
+	nested[0].Content = stringsReplace(nestedZH, "../../../introductions/prepare_before_deploy.md", "../../introductions/prepare_before_deploy.md")
 	if err := ai.ValidatePracticeBodies(nested, "dms", "kafka/instance_configuration"); err == nil {
 		t.Fatal("expected nested prepare path depth to fail")
 	}
@@ -310,7 +314,7 @@ This best practice will introduce how to use Terraform to query resource quotas.
 
 ## Related Resources/Data Sources
 
-This best practice involves the following main data source:
+This best practice involves the following main data sources:
 
 ### Data Sources
 
@@ -331,7 +335,15 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 		{Path: "docs/en-us/best-practices/deh/query_resource_quota.md", Content: dehEN},
 	}
 	if err := ai.ValidatePracticeBodies(deh, "deh", "query_resource_quota"); err != nil {
-		t.Fatalf("singular live DEH lead-in should pass: %v", err)
+		t.Fatalf("plural DEH lead-in should pass: %v", err)
+	}
+
+	singularDEH := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/deh/query_resource_quota.md", Content: dehZH},
+		{Path: "docs/en-us/best-practices/deh/query_resource_quota.md", Content: stringsReplace(dehEN, "main data sources", "main data source")},
+	}
+	if err := ai.ValidatePracticeBodies(singularDEH, "deh", "query_resource_quota"); err == nil {
+		t.Fatal("expected singular main data source lead-in to fail")
 	}
 
 	badSteps := []model.DocFileChange{
@@ -405,6 +417,67 @@ Refer to the [Preparation Before Deploying Huawei Cloud Resources](../../introdu
 	}
 	if err := ai.ValidatePracticeBodies(shortRegion, "ecs", "simple_instance"); err == nil {
 		t.Fatal("expected short region comment to fail")
+	}
+
+	mixedRegionEN := okEN + "\n```hcl\n# Get availability zones in the specified region (if the region parameter is omitted, it inherits the region specified in the current provider block)\ndata \"huaweicloud_availability_zones\" \"test\" {}\n```\n```hcl\n# Create instance in the specified region (defaults to the region specified in the current provider block when region parameter is omitted)\nresource \"huaweicloud_compute_instance\" \"test\" {\n  name = var.name\n}\n```\n"
+	mixedRegion := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: mixedRegionEN},
+	}
+	if err := ai.ValidatePracticeBodies(mixedRegion, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected mixed English region comments to fail")
+	}
+
+	defaultsInheritingEN := okEN + "\n```hcl\n# Create instance in the specified region (when the region parameter is omitted, it defaults to inheriting the region specified in the current provider block)\nresource \"huaweicloud_compute_instance\" \"test\" {\n  name = var.name\n}\n```\n"
+	defaultsInheriting := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: defaultsInheritingEN},
+	}
+	if err := ai.ValidatePracticeBodies(defaultsInheriting, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected defaults-to-inheriting region comment to fail")
+	}
+
+	shortInheritEN := okEN + "\n```hcl\n# Create instance in the specified region (inherits the region from the current provider block when the region parameter is omitted)\nresource \"huaweicloud_compute_instance\" \"test\" {\n  name = var.name\n}\n```\n"
+	shortInherit := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: shortInheritEN},
+	}
+	if err := ai.ValidatePracticeBodies(shortInherit, "ecs", "simple_instance"); err == nil {
+		t.Fatal("expected shortened inherits-the-region-from comment to fail")
+	}
+
+	okRegionEN := okEN + "\n```hcl\n# Create instance in the specified region (if the region parameter is omitted, it inherits the region specified in the current provider block)\nresource \"huaweicloud_compute_instance\" \"test\" {\n  name = var.name\n}\n```\n"
+	okRegionZH := okZH + "\n```hcl\n# 在指定region（region参数缺省时默认继承当前provider块中所指定的region）下创建实例\nresource \"huaweicloud_compute_instance\" \"test\" {\n  name = var.name\n}\n```\n"
+	okRegion := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ecs/simple_instance.md", Content: okRegionZH},
+		{Path: "docs/en-us/best-practices/ecs/simple_instance.md", Content: okRegionEN},
+	}
+	if err := ai.ValidatePracticeBodies(okRegion, "ecs", "simple_instance"); err != nil {
+		t.Fatalf("canonical region comments should pass: %v", err)
+	}
+
+	kafkaZH := stringsReplace(okZH, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")
+	kafkaZH = stringsReplace(kafkaZH, "# 部署基础实例", "# 部署Kafka实例配置")
+	kafkaZH = stringsReplace(kafkaZH, "ECS基础实例最佳实践源码参考", "实例配置最佳实践源码参考")
+	kafkaEN := stringsReplace(okEN, "../../introductions/prepare_before_deploy.md", "../../../introductions/prepare_before_deploy.md")
+	kafkaEN = stringsReplace(kafkaEN, "# Deploy Basic Instance", "# Deploy Kafka Instance Configuration")
+	kafkaEN = stringsReplace(kafkaEN, "Best Practice Source Code Reference For ECS Basic Instance", "Best Practice Source Code Reference For Instance Configuration")
+	kafkaMissing := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/dms/kafka/instance_configuration.md", Content: kafkaZH},
+		{Path: "docs/en-us/best-practices/dms/kafka/instance_configuration.md", Content: kafkaEN},
+	}
+	if err := ai.ValidatePracticeBodies(kafkaMissing, "dms", "kafka/instance_configuration"); err == nil {
+		t.Fatal("expected Kafka source anchors without DMS/Kafka service name to fail")
+	}
+
+	kafkaOKZH := stringsReplace(kafkaZH, "实例配置最佳实践源码参考", "DMS Kafka实例配置最佳实践源码参考")
+	kafkaOKEN := stringsReplace(kafkaEN, "Best Practice Source Code Reference For Instance Configuration", "Best Practice Source Code Reference For DMS Kafka Instance Configuration")
+	kafkaOK := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/dms/kafka/instance_configuration.md", Content: kafkaOKZH},
+		{Path: "docs/en-us/best-practices/dms/kafka/instance_configuration.md", Content: kafkaOKEN},
+	}
+	if err := ai.ValidatePracticeBodies(kafkaOK, "dms", "kafka/instance_configuration"); err != nil {
+		t.Fatalf("Kafka anchors with DMS service name should pass: %v", err)
 	}
 }
 
@@ -498,6 +571,14 @@ This section provides best practices for deploying AAD instances using Terraform
 	}
 	if err := ai.ValidateCreatedCategoryIndexes(thin); err == nil {
 		t.Fatal("expected thin English index create to fail")
+	}
+
+	aliasHeading := []model.DocFileChange{
+		{Path: "docs/zh-cn/best-practices/ces/index.md", Action: "create", Content: okZH},
+		{Path: "docs/en-us/best-practices/ces/index.md", Action: "create", Content: stringsReplace(okEN, "## Best Practices List", "## Best Practice List")},
+	}
+	if err := ai.ValidateCreatedCategoryIndexes(aliasHeading); err == nil {
+		t.Fatal("expected created English index with Best Practice List to fail")
 	}
 }
 

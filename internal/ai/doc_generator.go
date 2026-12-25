@@ -433,15 +433,15 @@ func practiceBodyRepairHint(err error) string {
 Reply with ONE JSON object only. Fix both language bodies:
 - ZH H1 starts with 部署; EN H1 starts with Deploy
 - Resource section H2 stays ## 相关资源/数据源 / ## Related Resources/Data Sources
-- Lead-in and ### subsections must match the resources/data sources that actually exist
+- Lead-in and ### subsections must match the resources/data sources that actually exist; data-source-only EN lead-in must use plural main data sources
 - Required sections: ZH 应用场景/操作步骤/参考信息; EN Application Scenario / Operation Steps / Reference Information
 - tfvars step title must include （可选） / Required … (Optional)
 - Each variable name may be declared only once
-- Source anchors: ZH 最佳实践源码参考; EN Best Practice Source Code Reference For {ServiceName} {PracticeObject} without Deploy
+- Source anchors must include the service name: ZH {服务名}{场景}最佳实践源码参考; EN Best Practice Source Code Reference For {ServiceName} {PracticeObject} without Deploy
 - Data source display names must include the data. prefix
 - Application Scenario lead-in: ZH 本最佳实践将介绍如何使用Terraform; EN This best practice will introduce how to use Terraform
-- HCL without region must use the full region inheritance comment
-- New-service index.md must follow the category index Skill rules
+- Every HCL block without region must use the full region inheritance comment; EN must use inherits the region specified in the current provider block
+- New-service index.md must follow the category index Skill rules; EN list heading must be Best Practices List
 - prepare_before_deploy.md relative path must match the practice directory depth`, err)
 }
 

@@ -70,10 +70,10 @@ func ValidatePracticeBodies(files []model.DocFileChange, service, slug string) e
 	if strings.TrimSpace(enBody) == "" {
 		return fmt.Errorf("missing English practice body %s", enPath)
 	}
-	if err := validateOnePracticeBody(zhBody, true, slug); err != nil {
+	if err := validateOnePracticeBody(zhBody, true, slug, service); err != nil {
 		return fmt.Errorf("%s: %w", zhPath, err)
 	}
-	if err := validateOnePracticeBody(enBody, false, slug); err != nil {
+	if err := validateOnePracticeBody(enBody, false, slug, service); err != nil {
 		return fmt.Errorf("%s: %w", enPath, err)
 	}
 	return nil
@@ -87,7 +87,7 @@ func isPracticeBodyPath(path string) bool {
 	return base != "index.md" && base != "README.md"
 }
 
-func validateOnePracticeBody(content string, chinese bool, slug string) error {
+func validateOnePracticeBody(content string, chinese bool, slug, service string) error {
 	content = strings.ReplaceAll(content, "\r\n", "\n")
 	h1 := firstMarkdownH1(content)
 	if chinese {
@@ -155,7 +155,7 @@ func validateOnePracticeBody(content string, chinese bool, slug string) error {
 	if err := validateRegionComments(content, chinese); err != nil {
 		return err
 	}
-	return validateSourceAnchor(content, chinese, h1)
+	return validateSourceAnchor(content, chinese, h1, service)
 }
 
 func validateLeadIn(section string, chinese, hasRes, hasDS bool) error {
@@ -197,8 +197,8 @@ func validateLeadIn(section string, chinese, hasRes, hasDS bool) error {
 			if strings.Contains(lower, "resources and data sources") {
 				return fmt.Errorf("data-source-only lead-in must not mention resources and data sources")
 			}
-			if !strings.Contains(lower, "main data source") {
-				return fmt.Errorf("data-source-only lead-in must mention main data source(s)")
+			if !strings.Contains(lower, "main data sources") {
+				return fmt.Errorf("data-source-only lead-in must mention main data sources")
 			}
 		}
 	}
@@ -288,14 +288,21 @@ func validateUniqueVariables(content string) error {
 	return nil
 }
 
-func validateSourceAnchor(content string, chinese bool, h1 string) error {
+func validateSourceAnchor(content string, chinese bool, h1, service string) error {
 	if chinese {
-		if !strings.Contains(content, "最佳实践源码参考") {
-			return fmt.Errorf("Chinese source anchor must contain 最佳实践源码参考")
+		found := false
+		for _, m := range mdLinkTextRe.FindAllStringSubmatch(content, -1) {
+			text := strings.TrimSpace(m[1])
+			if !strings.Contains(text, "最佳实践源码参考") {
+				continue
+			}
+			found = true
+			if !anchorHasServiceName(text, service) {
+				return fmt.Errorf("Chinese source anchor must include the service name")
+			}
 		}
-		object := strings.TrimSpace(strings.TrimPrefix(h1, "部署"))
-		if object != "" && strings.Contains(content, "["+object+"最佳实践源码参考]") {
-			return fmt.Errorf("Chinese source anchor must include the service name")
+		if !found {
+			return fmt.Errorf("Chinese source anchor must contain 最佳实践源码参考")
 		}
 		return nil
 	}
@@ -319,8 +326,58 @@ func validateSourceAnchor(content string, chinese bool, h1 string) error {
 		if object != "" && strings.EqualFold(rest, object) {
 			return fmt.Errorf("English source anchor must include the service name")
 		}
+		if object != "" && strings.HasSuffix(strings.ToLower(object), strings.ToLower(rest)) && !strings.EqualFold(rest, object) {
+			return fmt.Errorf("English source anchor must include the service name")
+		}
+		if !anchorHasServiceName(rest, service) {
+			return fmt.Errorf("English source anchor must include the service name")
+		}
 	}
 	return nil
+}
+
+func anchorHasServiceName(anchor, service string) bool {
+	lower := strings.ToLower(anchor)
+	for _, tok := range serviceNameTokens(service) {
+		if tok != "" && strings.Contains(lower, strings.ToLower(tok)) {
+			return true
+		}
+	}
+	return false
+}
+
+func serviceNameTokens(service string) []string {
+	service = strings.TrimSpace(strings.ToLower(service))
+	if service == "" {
+		return nil
+	}
+	tokens := []string{
+		service,
+		strings.ReplaceAll(service, "-", ""),
+		strings.ReplaceAll(service, "-", " "),
+	}
+	aliases := map[string][]string{
+		"anti-ddos":       {"anti-ddos", "antiddos"},
+		"apig":            {"apig", "api gateway", "api网关"},
+		"aad":             {"aad", "advanced anti-ddos", "ddos高防"},
+		"cbh":             {"cbh", "cloud bastion host", "云堡垒机"},
+		"cceautopilot":    {"cce autopilot", "cceautopilot", "autopilot"},
+		"eg":              {"eg", "eventgrid", "event grid", "事件网格"},
+		"fgs":             {"fgs", "functiongraph", "函数工作流"},
+		"identity-center": {"identity center", "identity-center", "身份中心"},
+		"sfs-turbo":       {"sfs turbo", "sfs-turbo", "sfsturbo"},
+		"servicestage":    {"servicestage"},
+		"workspace":       {"workspace", "云桌面"},
+		"organizations":   {"organizations"},
+		"dataarts":        {"dataarts"},
+		"modelarts":       {"modelarts"},
+		"secmaster":       {"secmaster"},
+		"dms":             {"dms"},
+	}
+	if extra, ok := aliases[service]; ok {
+		tokens = append(tokens, extra...)
+	}
+	return tokens
 }
 
 func validateScenarioLeadIn(content string, chinese bool) error {
@@ -364,28 +421,31 @@ func validateDataSourcePrefixes(section string, chinese bool) error {
 }
 
 func validateRegionComments(content string, chinese bool) error {
-	needsFull := false
+	const zhFull = "region参数缺省时默认继承当前provider块中所指定的region"
+	const enFull = "inherits the region specified in the current provider block"
 	for _, m := range hclBlockRe.FindAllStringSubmatch(content, -1) {
 		block := m[1]
 		if !hclResourceDataRe.MatchString(block) {
 			continue
 		}
-		if !hclRegionArgRe.MatchString(block) {
-			needsFull = true
-			break
+		if hclRegionArgRe.MatchString(block) {
+			continue
 		}
-	}
-	if !needsFull {
-		return nil
-	}
-	if chinese {
-		if !strings.Contains(content, "region参数缺省时默认继承当前provider块中所指定的region") {
+		if chinese {
+			if !strings.Contains(block, zhFull) {
+				return fmt.Errorf("HCL without region must use the full region inheritance comment")
+			}
+			continue
+		}
+		lower := strings.ToLower(block)
+		if strings.Contains(lower, "defaults to the region specified") ||
+			strings.Contains(lower, "defaults to inheriting") ||
+			strings.Contains(lower, "inherits the region from") {
 			return fmt.Errorf("HCL without region must use the full region inheritance comment")
 		}
-		return nil
-	}
-	if !strings.Contains(content, "inherits the region specified in the current provider block") {
-		return fmt.Errorf("HCL without region must use the full region inheritance comment")
+		if !strings.Contains(block, enFull) {
+			return fmt.Errorf("HCL without region must use the full region inheritance comment")
+		}
 	}
 	return nil
 }
@@ -414,7 +474,7 @@ func markdownSubSection(section, heading string) (string, bool) {
 }
 
 // ValidateCreatedCategoryIndexes checks newly created bilingual category pages.
-// Updated live indexes are left unchanged, including Best Practice List aliases.
+// Updated live indexes are left unchanged.
 func ValidateCreatedCategoryIndexes(files []model.DocFileChange) error {
 	for _, f := range files {
 		path := filepath.ToSlash(f.Path)
@@ -467,8 +527,14 @@ func validateOneCategoryIndex(content string, chinese bool) error {
 	if err := requireExactSectionParagraphs(content, "## Best Practices Overview", 2); err != nil {
 		return err
 	}
-	if !sectionHasHeading(content, "## Best Practices List") && !sectionHasHeading(content, "## Best Practice List") {
+	if !sectionHasHeading(content, "## Best Practices List") {
 		return fmt.Errorf("missing required H2 ## Best Practices List")
+	}
+	if !sectionHasHeading(content, "## Best Practices Overview") {
+		return fmt.Errorf("missing required H2 ## Best Practices Overview")
+	}
+	if !sectionHasHeading(content, "## Reference Materials") {
+		return fmt.Errorf("missing required H2 ## Reference Materials")
 	}
 	if !strings.Contains(content, "This section contains the following best practices:") {
 		return fmt.Errorf("missing index list lead-in This section contains the following best practices:")

@@ -41,7 +41,7 @@ data.huaweicloud_xxx
 在TF文件（如main.tf）中添加以下脚本：
 
 ```hcl
-# 未声明 region 时必须用完整缺省继承句：在指定region（region参数缺省时默认继承当前provider块中所指定的region）下…
+# 未声明 region 时，每一处都必须用完整缺省继承句：在指定region（region参数缺省时默认继承当前provider块中所指定的region）下…
 # 仅在本步「首次引入」时声明 variable；若前序步骤已声明同名变量，此处禁止再写 variable 块，只引用 var.xxx
 variable "example_name" {
   description = "…"
@@ -98,3 +98,5 @@ vpc_name = "example-vpc"
 - [华为云{产品}产品文档](https://support.huaweicloud.com/{product}/index.html)
 - [华为云Provider文档](https://registry.terraform.io/providers/huaweicloud/huaweicloud/latest/docs)
 - [{服务名}{场景}最佳实践源码参考](https://github.com/{B_REPO}/tree/{B_DEFAULT_BRANCH}/examples/{b_service}/{b_practice})
+
+（源码锚文本必须含服务名，格式为 `{服务名}{场景}最佳实践源码参考`，例如 `Anti-DDoS基础防护最佳实践源码参考`、`DMS Kafka实例配置最佳实践源码参考`。不要省略服务名。）
